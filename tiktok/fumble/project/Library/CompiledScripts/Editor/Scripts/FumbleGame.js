@@ -111,7 +111,7 @@ let FumbleGame = class FumbleGame extends APJS.BasicScriptComponent {
                 this.start();
         }
         else if (this.held) {
-            this.release();
+            this.letGo();
         }
     }
     start() {
@@ -134,7 +134,7 @@ let FumbleGame = class FumbleGame extends APJS.BasicScriptComponent {
     bucketSpeed() { return Math.min(2.6, 1.1 + this.score * 0.05); }
     fuseMax() { return Math.max(2.2, 4.5 - this.score * 0.08); }
     bucketX() { return 200 + this.amp * Math.sin(this.bucketT); }
-    release() {
+    letGo() {
         const th = this.SWING * Math.sin(this.phase);
         const thd = this.SWING * Math.cos(this.phase) * this.swingSpeed();
         this.bx = this.PIVOT_X + this.ROPE * Math.sin(th);
@@ -158,7 +158,7 @@ let FumbleGame = class FumbleGame extends APJS.BasicScriptComponent {
             // Wait too long and the ball drops by itself.
             this.fuse -= dt;
             if (this.fuse <= 0)
-                this.release();
+                this.letGo();
             return;
         }
         this.vy += this.GRAVITY * dt;

@@ -302,7 +302,7 @@ entities:
             _inner_input: !<str> WAIT
             _lineBreakType: 1
             _loopAnimationAssetID: !<str> ""
-            _maxInputWords: 50
+            _maxInputWords: 0
             _outAnimationAssetID: !<str> ""
             _tabType: 0
             _textAdaptiveCanvasEnabled: false
@@ -323,7 +323,7 @@ entities:
         letters:
           - __class: Letter
             name: !<str> ""
-            guid: {a: 17747817949805595872, b: 2704412422326758809}
+            guid: {a: 19242285712331749, b: 14283141523249320112}
             utf8: !<str> W
             initialPosition: {x: -355.1265, y: 46.07999}
             position: {x: -355.1265, y: 46.07999}
@@ -335,7 +335,7 @@ entities:
             letterStyle: {localId: 22}
           - __class: Letter
             name: !<str> ""
-            guid: {a: 9822344939396719806, b: 14064565250995027386}
+            guid: {a: 8234455948226578706, b: 7443355986665205181}
             utf8: !<str> A
             initialPosition: {x: 36.6651, y: 46.07999}
             position: {x: 36.6651, y: 46.07999}
@@ -347,7 +347,7 @@ entities:
             letterStyle: {localId: 22}
           - __class: Letter
             name: !<str> ""
-            guid: {a: 14357735093712942492, b: 5625807600702530717}
+            guid: {a: 7227415671375532365, b: 17900506262649582519}
             utf8: !<str> I
             initialPosition: {x: 255.136, y: 46.07999}
             position: {x: 255.136, y: 46.07999}
@@ -359,7 +359,7 @@ entities:
             letterStyle: {localId: 22}
           - __class: Letter
             name: !<str> ""
-            guid: {a: 17098464901741658785, b: 14643076394502923963}
+            guid: {a: 6289560160040323051, b: 7486786080776259734}
             utf8: !<str> T
             initialPosition: {x: 451.392, y: 46.07999}
             position: {x: 451.392, y: 46.07999}
@@ -441,7 +441,7 @@ entities:
             _inner_input: !<str> TAP
             _lineBreakType: 1
             _loopAnimationAssetID: !<str> ""
-            _maxInputWords: 50
+            _maxInputWords: 0
             _outAnimationAssetID: !<str> ""
             _tabType: 0
             _textAdaptiveCanvasEnabled: false
@@ -462,7 +462,7 @@ entities:
         letters:
           - __class: Letter
             name: !<str> ""
-            guid: {a: 15873023217705358353, b: 16954976733531847061}
+            guid: {a: 5280060296318882079, b: 7645586404507081902}
             utf8: !<str> T
             initialPosition: {x: -687.8337, y: 103.6801}
             position: {x: -687.8337, y: 103.6801}
@@ -474,7 +474,7 @@ entities:
             letterStyle: {localId: 28}
           - __class: Letter
             name: !<str> ""
-            guid: {a: 8524845374487722390, b: 17202740007478679741}
+            guid: {a: 12629694205293726892, b: 7377577859710372747}
             utf8: !<str> A
             initialPosition: {x: -22.07159, y: 103.6801}
             position: {x: -22.07159, y: 103.6801}
@@ -486,7 +486,7 @@ entities:
             letterStyle: {localId: 28}
           - __class: Letter
             name: !<str> ""
-            guid: {a: 2542356757778249769, b: 17806410154634596787}
+            guid: {a: 15368886950742661712, b: 5363868421098557091}
             utf8: !<str> P
             initialPosition: {x: 688.7274, y: 103.6801}
             position: {x: 688.7274, y: 103.6801}
@@ -568,7 +568,7 @@ entities:
             _inner_input: !<str> " "
             _lineBreakType: 1
             _loopAnimationAssetID: !<str> ""
-            _maxInputWords: 50
+            _maxInputWords: 0
             _outAnimationAssetID: !<str> ""
             _tabType: 0
             _textAdaptiveCanvasEnabled: false
@@ -589,7 +589,7 @@ entities:
         letters:
           - __class: Letter
             name: !<str> ""
-            guid: {a: 4126761600096416679, b: 16002440219575442323}
+            guid: {a: 9533994366615098050, b: 12235816940656429241}
             utf8: !<str> " "
             initialPosition: {x: 0.0001678467, y: 0}
             position: {x: 0.0001678467, y: 0}
@@ -671,7 +671,7 @@ entities:
             _inner_input: !<str> " "
             _lineBreakType: 1
             _loopAnimationAssetID: !<str> ""
-            _maxInputWords: 50
+            _maxInputWords: 0
             _outAnimationAssetID: !<str> ""
             _tabType: 0
             _textAdaptiveCanvasEnabled: false
@@ -692,7 +692,7 @@ entities:
         letters:
           - __class: Letter
             name: !<str> ""
-            guid: {a: 4633962458909593321, b: 5912273287679144582}
+            guid: {a: 13134019335285461716, b: 9975627753389789578}
             utf8: !<str> " "
             initialPosition: {x: 0.0001678467, y: 0}
             position: {x: 0.0001678467, y: 0}
@@ -774,7 +774,7 @@ entities:
             _inner_input: !<str> " "
             _lineBreakType: 1
             _loopAnimationAssetID: !<str> ""
-            _maxInputWords: 50
+            _maxInputWords: 0
             _outAnimationAssetID: !<str> ""
             _tabType: 0
             _textAdaptiveCanvasEnabled: false
@@ -795,7 +795,7 @@ entities:
         letters:
           - __class: Letter
             name: !<str> ""
-            guid: {a: 11550471636257803937, b: 5907704389545877906}
+            guid: {a: 10326685318462676696, b: 6992392273539184831}
             utf8: !<str> " "
             initialPosition: {x: 0.0002441406, y: 0.0001220703}
             position: {x: 0.0002441406, y: 0.0001220703}
@@ -877,7 +877,7 @@ entities:
             _inner_input: !<str> " "
             _lineBreakType: 1
             _loopAnimationAssetID: !<str> ""
-            _maxInputWords: 50
+            _maxInputWords: 0
             _outAnimationAssetID: !<str> ""
             _tabType: 0
             _textAdaptiveCanvasEnabled: false
@@ -898,7 +898,7 @@ entities:
         letters:
           - __class: Letter
             name: !<str> ""
-            guid: {a: 10683561843629799063, b: 14889509854861469325}
+            guid: {a: 10972462335265681118, b: 11895309587698455995}
             utf8: !<str> " "
             initialPosition: {x: 0.0001678467, y: 3.051758e-05}
             position: {x: 0.0001678467, y: 3.051758e-05}

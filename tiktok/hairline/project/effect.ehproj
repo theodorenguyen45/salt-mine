@@ -1,6 +1,6 @@
 {
   "name": "Untitled",
-  "lastModified": "Sun, 06 Dec 2026 07:31:20 GMT",
+  "lastModified": "Sun, 06 Dec 2026 07:53:04 GMT",
   "version": "5.17.0",
   "renderNames": {
     "0": "Default Layer",
@@ -68,8 +68,8 @@
     "62": "Layer 62",
     "63": "Layer 63"
   },
-  "durationToCreate": 9718,
-  "durationCreation": 9718,
+  "durationToCreate": 1313611,
+  "durationCreation": 243329,
   "durationBackground": 0,
   "effectHint": "",
   "templateID": "templateID_none",
@@ -87,7 +87,7 @@
   },
   "projectID": "74dcf850-04a1-8cb0-d3ae-da35d7967879",
   "isNewCreatedProject": true,
-  "preUpgradeVersion": "0.11.0",
+  "preUpgradeVersion": "5.17.0",
   "orionSDKVersion": "9.8.0",
   "LastVideoInput": {
     "type": "preview_face",
@@ -99,7 +99,5 @@
   "aiAgents": [
     "claude-code"
   ],
-  "selectedIdList": [
-    "amz:Guid(13854988424033976720, 8522624398202776468)"
-  ]
+  "selectedIdList": []
 }

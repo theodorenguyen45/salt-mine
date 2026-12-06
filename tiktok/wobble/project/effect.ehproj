@@ -1,6 +1,6 @@
 {
   "name": "Untitled",
-  "lastModified": "Sun, 06 Dec 2026 07:34:29 GMT",
+  "lastModified": "Sun, 06 Dec 2026 08:01:22 GMT",
   "version": "5.17.0",
   "renderNames": {
     "0": "Default Layer",
@@ -68,8 +68,8 @@
     "62": "Layer 62",
     "63": "Layer 63"
   },
-  "durationToCreate": 9891,
-  "durationCreation": 9891,
+  "durationToCreate": 1622941,
+  "durationCreation": 86832,
   "durationBackground": 0,
   "effectHint": "",
   "templateID": "templateID_none",
@@ -87,7 +87,7 @@
   },
   "projectID": "f7d97474-0c0e-3958-1449-987406f228b9",
   "isNewCreatedProject": true,
-  "preUpgradeVersion": "0.11.0",
+  "preUpgradeVersion": "5.17.0",
   "orionSDKVersion": "9.8.0",
   "LastVideoInput": {
     "type": "preview_face",
@@ -101,5 +101,23 @@
   ],
   "selectedIdList": [
     "amz:Guid(8378050363163496437, 12373058321659170479)"
-  ]
+  ],
+  "effectSize": 1696704,
+  "effectPackagePath": "/Users/theo/Library/Application Support/EffectHouse/Instances/Instance1/Submit/package/effect.zip",
+  "exportPerformance": {
+    "zipDuration": 197,
+    "effectPackageDumpDuration": 0,
+    "beforeExportDuration": 23,
+    "beforeExportingAmazingSceneDuration": 5,
+    "onExportDuration": 71,
+    "onExportSaveAssetsDuration": 12,
+    "afterExportDuration": 1,
+    "ioDuration": 1,
+    "vfxReplaceGuidDuration": 0,
+    "writeConfigFilesDuration": 19
+  },
+  "effectUploadResult": {
+    "uri": "/obj/tiktok-effect-public-us/effects/effect/R9Q5QBY6KkC9qREqGgdpBR_3965e4c924b0db1d3d128d5c374d07b3",
+    "url": "https://lf16-effect.tiktokcdn.com//obj/tiktok-effect-public-us/effects/effect/R9Q5QBY6KkC9qREqGgdpBR_3965e4c924b0db1d3d128d5c374d07b3"
+  }
 }

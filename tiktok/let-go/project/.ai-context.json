@@ -6,7 +6,7 @@
     "updatedAt": "2026-12-06T07:34:01.310Z",
     "autoBrief": {
       "summary": "Auto-baseline at save: 21 object(s) in 2 render group(s); scripts: LetGoGame; resources: 3 (3 Texture2D).",
-      "updatedAt": "2026-12-06T07:34:10.245Z"
+      "updatedAt": "2026-12-06T07:58:59.027Z"
     }
   },
   "shortIdMap": {
@@ -335,12 +335,119 @@
         "guid": "a64a185a-1c18-78b5-f681-c40e151330b1",
         "shortId": "r6",
         "type": "resource"
+      },
+      {
+        "guid": "602a125f-adef-400a-1092-0fec2f5a3f83",
+        "shortId": "r7",
+        "type": "resource"
+      },
+      {
+        "guid": "9baa39a1-99dd-68c7-f365-ef9fb4e1cf1c",
+        "shortId": "s21",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "131eee15-64bf-4bea-a12e-b1016d0e5d2a",
+        "shortId": "c40",
+        "type": "component"
+      },
+      {
+        "guid": "8f8f8437-a9a9-74f5-a884-8d54dcd4d0d9",
+        "shortId": "c41",
+        "type": "component"
+      },
+      {
+        "guid": "87d7af58-d344-3dee-f748-e39593d96d5e",
+        "shortId": "r8",
+        "type": "resource"
       }
     ],
     "counters": {
-      "sceneObject": 20,
-      "component": 39,
-      "resource": 6
+      "sceneObject": 21,
+      "component": 41,
+      "resource": 8
     }
+  },
+  "uiOwnership": {
+    "Ring1": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Ring2": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Ring3": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Ring4": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Ring5": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Ring6": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "PlanetDot1": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "PlanetDot2": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "PlanetDot3": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "PlanetDot4": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "PlanetDot5": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "PlanetDot6": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Aim1": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Aim2": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Ball": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Red": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Score": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "Message": {
+      "position": "scene",
+      "size": "scene"
+    },
+    "GameController": {
+      "position": "scene",
+      "size": "scene"
+    }
+  },
+  "uiOwnershipBaseline": {
+    "takenAt": "2026-12-06T07:57:43.017Z",
+    "count": 19
   }
 }

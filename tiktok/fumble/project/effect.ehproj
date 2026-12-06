@@ -1,6 +1,6 @@
 {
   "name": "Untitled",
-  "lastModified": "Sun, 06 Dec 2026 07:30:07 GMT",
+  "lastModified": "Sun, 06 Dec 2026 08:02:23 GMT",
   "version": "5.17.0",
   "renderNames": {
     "0": "Default Layer",
@@ -68,8 +68,8 @@
     "62": "Layer 62",
     "63": "Layer 63"
   },
-  "durationToCreate": 93129,
-  "durationCreation": 93129,
+  "durationToCreate": 60753,
+  "durationCreation": 60753,
   "durationBackground": 0,
   "effectHint": "",
   "templateID": "templateID_none",
@@ -83,9 +83,9 @@
     "toolName": "Effect House",
     "version": "5.17.0",
     "osName": "macos",
-    "timeStamp": "Sun, 06 Dec 2026 07:28:34 GMT"
+    "timeStamp": "Sun, 06 Dec 2026 08:01:23 GMT"
   },
-  "projectID": "38c74146-25e1-b9cc-f8f6-91b0150c83dc",
+  "projectID": "889ef6ea-a64d-468a-3ac8-8c2743a17fe2",
   "isNewCreatedProject": true,
   "preUpgradeVersion": "0.11.0",
   "orionSDKVersion": "9.8.0",
@@ -100,6 +100,24 @@
     "claude-code"
   ],
   "selectedIdList": [
-    "amz:Guid(7080621531349793440, 14350915683710928786)"
-  ]
+    "amz:Guid(2181196260520738345, 4305415709660168070)"
+  ],
+  "effectSize": 1668623,
+  "effectPackagePath": "/Users/theo/Library/Application Support/EffectHouse/Instances/Instance1/Submit/package/effect.zip",
+  "exportPerformance": {
+    "zipDuration": 188,
+    "effectPackageDumpDuration": 0,
+    "beforeExportDuration": 17,
+    "beforeExportingAmazingSceneDuration": 7,
+    "onExportDuration": 54,
+    "onExportSaveAssetsDuration": 6,
+    "afterExportDuration": 0,
+    "ioDuration": 1,
+    "vfxReplaceGuidDuration": 0,
+    "writeConfigFilesDuration": 14
+  },
+  "effectUploadResult": {
+    "uri": "/obj/tiktok-effect-public-us/effects/effect/QYN3FAyfFCK8CkmTA2EYi9_31f519df11690cc199bd2dbe63c4ea07",
+    "url": "https://lf16-effect.tiktokcdn.com//obj/tiktok-effect-public-us/effects/effect/QYN3FAyfFCK8CkmTA2EYi9_31f519df11690cc199bd2dbe63c4ea07"
+  }
 }

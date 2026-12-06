@@ -854,7 +854,7 @@ entities:
             _inner_input: !<str> " "
             _lineBreakType: 1
             _loopAnimationAssetID: !<str> ""
-            _maxInputWords: 50
+            _maxInputWords: 0
             _outAnimationAssetID: !<str> ""
             _tabType: 0
             _textAdaptiveCanvasEnabled: false
@@ -875,7 +875,7 @@ entities:
         letters:
           - __class: Letter
             name: !<str> ""
-            guid: {a: 1964170325208078473, b: 15129521680233120651}
+            guid: {a: 9459057670341126333, b: 10582318923871093661}
             utf8: !<str> " "
             initialPosition: {x: 0.0002441406, y: 0.0001220703}
             position: {x: 0.0002441406, y: 0.0001220703}
@@ -957,7 +957,7 @@ entities:
             _inner_input: !<str> " "
             _lineBreakType: 1
             _loopAnimationAssetID: !<str> ""
-            _maxInputWords: 50
+            _maxInputWords: 0
             _outAnimationAssetID: !<str> ""
             _tabType: 0
             _textAdaptiveCanvasEnabled: false
@@ -978,7 +978,7 @@ entities:
         letters:
           - __class: Letter
             name: !<str> ""
-            guid: {a: 8161823664741908546, b: 14970757379137499019}
+            guid: {a: 14073501496695467538, b: 16616427779009764025}
             utf8: !<str> " "
             initialPosition: {x: 0, y: 0}
             position: {x: 0, y: 0}

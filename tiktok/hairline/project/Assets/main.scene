@@ -808,7 +808,7 @@ entities:
             _inner_input: !<str> " "
             _lineBreakType: 1
             _loopAnimationAssetID: !<str> ""
-            _maxInputWords: 50
+            _maxInputWords: 0
             _outAnimationAssetID: !<str> ""
             _tabType: 0
             _textAdaptiveCanvasEnabled: false
@@ -829,7 +829,7 @@ entities:
         letters:
           - __class: Letter
             name: !<str> ""
-            guid: {a: 9025219176161811470, b: 6498943483291269298}
+            guid: {a: 6650784533704891015, b: 8342348490843895177}
             utf8: !<str> " "
             initialPosition: {x: -0.0001525879, y: 6.103516e-05}
             position: {x: -0.0001525879, y: 6.103516e-05}
