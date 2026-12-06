@@ -5,4 +5,4 @@ compatibility_date = "2025-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "salt-mine-scores"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "01a0526b-3ab3-4fc5-ba54-c6d1777660cb"

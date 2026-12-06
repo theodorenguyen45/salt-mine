@@ -5,5 +5,5 @@ window.SALT_CONFIG = {
   "hubUrl": "../",
   "siteUrl": "https://theodorenguyen45.github.io/salt-mine/",
   "links": true,
-  "leaderboardUrl": ""
+  "leaderboardUrl": "https://salt-mine-scores.saltmine-games.workers.dev"
 };
