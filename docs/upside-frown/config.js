@@ -4,5 +4,6 @@ window.SALT_CONFIG = {
   "supportUrl": "",
   "hubUrl": "../",
   "siteUrl": "https://theodorenguyen45.github.io/salt-mine/",
-  "links": true
+  "links": true,
+  "leaderboardUrl": ""
 };

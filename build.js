@@ -15,7 +15,13 @@ const games = [
   { id: 'upside-frown', name: 'Upside Frown', color: '#ffd23f',
     tagline: 'One tap flips gravity. Everything else is trying to kill you.' },
   { id: 'let-go', name: 'Let Go', color: '#5ef2c1',
-    tagline: 'Let go at the right moment. Miss the next planet and drift forever.' }
+    tagline: 'Let go at the right moment. Miss the next planet and drift forever.' },
+  { id: 'flinch', name: 'Flinch', color: '#3ddc84',
+    tagline: 'Tap on green. Never on red. The window keeps closing.' },
+  { id: 'wobble', name: 'Wobble', color: '#ff9f43',
+    tagline: 'Keep the pole up. Every tap flips which way you push.' },
+  { id: 'fumble', name: 'Fumble', color: '#7bdff2',
+    tagline: 'Drop the swinging ball into the bucket. The bucket has other plans.' }
 ];
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -54,11 +60,13 @@ function emit(dir, g, conf) {
 const targets = {
   // The public site. Ads switch on as soon as adsenseClient is filled in.
   web: { ads: cfg.adsenseClient ? 'adsense' : 'none', adsenseClient: cfg.adsenseClient,
-    supportUrl: cfg.supportUrl, hubUrl: '../', siteUrl, links: true },
+    supportUrl: cfg.supportUrl, hubUrl: '../', siteUrl, links: true,
+    leaderboardUrl: cfg.leaderboardUrl || '' },
   // Store builds. CrazyGames and Poki pay through their own SDK and forbid outside links.
   crazygames: { ads: 'crazygames', links: false },
   poki: { ads: 'poki', links: false },
-  itch: { ads: 'none', supportUrl: cfg.supportUrl, hubUrl: siteUrl, siteUrl, links: true }
+  itch: { ads: 'none', supportUrl: cfg.supportUrl, hubUrl: siteUrl, siteUrl, links: true,
+    leaderboardUrl: cfg.leaderboardUrl || '' }
 };
 
 for (const d of ['docs', 'dist', '.build']) fs.rmSync(path.join(root, d), { recursive: true, force: true });

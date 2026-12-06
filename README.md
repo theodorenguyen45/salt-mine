@@ -1,18 +1,22 @@
 # Salt Mine
 
-Three one-tap browser games built to be hard, short and replayable.
+Six one-tap browser games built to be hard, short and replayable.
 
 | Game | Idea |
 | --- | --- |
 | Hairline | Stop a spinning needle inside a gap that keeps shrinking. |
 | Upside Frown | One tap flips gravity. Spikes on both sides, bars in the middle. |
 | Let Go | Orbit a planet, release at the right moment, land in the next ring. |
+| Flinch | Tap on green, never on red, inside a window that keeps closing. |
+| Wobble | Keep a pole upright with one button that flips which way you push. |
+| Fumble | Drop a swinging ball into a bucket that will not sit still. |
 
 ## Layout
 
 - `src/kit.js`, `src/kit.css`: shared shell (loop, input, menus, sound, saves, ads).
 - `src/games/<id>/game.js`: one file per game.
-- `site.config.json`: your site URL, tip link and AdSense ID.
+- `worker/`: the online leaderboard server (Cloudflare Worker with a D1 database).
+- `site.config.json`: your site URL, tip link, AdSense ID and leaderboard URL.
 - `node build.js`: writes the public site to `docs/` and store upload zips to `dist/`.
 
 ## How the games earn
@@ -46,3 +50,22 @@ Each of these needs an account in your name with your payout details, so they ar
 
 Set `ads` to `"test"` in a built `config.js` to get fake 1.5 second ads and exercise the
 revive and interstitial flow.
+
+## Online leaderboard
+
+Each game shows a world top 5 and the player's rank once `leaderboardUrl` is set in
+`site.config.json`. Without it, scores are saved on the player's device only. The server
+keeps one best score per player per game. Scores are sent by the browser, so a determined
+cheat can fake one; the server only rejects impossible values and floods from one address.
+
+To deploy (needs a free Cloudflare account):
+
+```
+cd worker
+npx wrangler login
+npx wrangler d1 create salt-mine-scores      # copy the database_id into wrangler.toml
+npx wrangler d1 execute salt-mine-scores --remote --file schema.sql
+npx wrangler deploy                          # prints the URL to put in leaderboardUrl
+```
+
+The leaderboard is left out of the CrazyGames and Poki builds, which restrict outside requests.

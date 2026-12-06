@@ -3,7 +3,7 @@
   'use strict';
 
   var CFG = Object.assign(
-    { ads: 'none', adsenseClient: '', supportUrl: '', hubUrl: '', siteUrl: '', links: true },
+    { ads: 'none', adsenseClient: '', supportUrl: '', hubUrl: '', siteUrl: '', links: true, leaderboardUrl: '' },
     window.SALT_CONFIG || {}
   );
   var W = 400, H = 700, STEP = 1 / 120;
@@ -164,6 +164,28 @@
     });
   }
 
+  /* ---------- online leaderboard (optional; on when leaderboardUrl is set) ---------- */
+  var LB = {
+    url: String(CFG.leaderboardUrl || '').replace(/\/$/, ''),
+    name: store.get('salt.name', ''),
+    pid: store.get('salt.pid', ''),
+    on: function () { return !!this.url; },
+    top: function (game) {
+      return fetch(this.url + '/top?game=' + encodeURIComponent(game)).then(function (r) { return r.json(); });
+    },
+    submit: function (game, score) {
+      return fetch(this.url + '/score', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ game: game, pid: this.pid, name: this.name || 'ANON', score: score })
+      }).then(function (r) { return r.json(); });
+    }
+  };
+  if (LB.on() && !LB.pid) {
+    LB.pid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    store.set('salt.pid', LB.pid);
+  }
+
   function run(G) {
     var body = document.body;
     body.style.background = G.bg;
@@ -211,6 +233,41 @@
       return out;
     }
 
+    var lbSeq = 0;
+    function lbBox(promise) {
+      var my = ++lbSeq;
+      promise.then(function (d) {
+        var el = document.getElementById('lb');
+        if (!el || my !== lbSeq || !d || !d.top) return;
+        var h = '<div class="lbh">World top 5</div>';
+        if (!d.top.length) h += '<p class="you">No scores yet. Be the first.</p>';
+        else h += '<ol>' + d.top.map(function (r) {
+          return '<li><span>' + esc(r.name) + '</span><b>' + Number(r.score) + '</b></li>';
+        }).join('') + '</ol>';
+        if (d.rank) {
+          h += '<p class="you" id="you">You are #' + Number(d.rank) + ' of ' + Number(d.total) + ' as ' +
+            esc(LB.name || 'ANON') + ' <button class="link" id="rename">change name</button></p>';
+        }
+        el.innerHTML = h;
+        var rn = document.getElementById('rename');
+        if (rn) rn.onclick = rename;
+      }).catch(function () {});
+    }
+    function rename() {
+      document.getElementById('you').outerHTML =
+        '<form class="you" id="nf"><input id="nm" maxlength="5" autocomplete="off" autocapitalize="characters" ' +
+        'placeholder="NAME" aria-label="Leaderboard name"><button class="link">save</button></form>';
+      var input = document.getElementById('nm');
+      input.focus();
+      document.getElementById('nf').onsubmit = function (e) {
+        e.preventDefault();
+        var v = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+        if (!v) return;
+        LB.name = v; store.set('salt.name', v);
+        lbBox(LB.submit(G.id, best));
+      };
+    }
+
     function showMenu() {
       ui.innerHTML =
         '<div class="panel">' +
@@ -221,9 +278,11 @@
         (best ? '<p class="sub">Best ' + best + '</p>' : '') +
         '<button class="big" id="go">Play</button>' +
         '<div class="row">' + links() + '</div>' +
+        (LB.on() ? '<div id="lb"></div>' : '') +
         '</div>';
       ui.className = 'show';
       document.getElementById('go').onclick = begin;
+      if (LB.on()) lbBox(LB.top(G.id));
     }
 
     function showDead(prevBest, allowRevive) {
@@ -244,8 +303,10 @@
         '<button class="big" id="retry">Retry</button>' +
         (allowRevive ? '<button class="alt" id="revive">Revive and keep ' + score + ' · watch an ad</button>' : '') +
         '<div class="row">' + (CFG.links ? '<button class="ghost" id="share">Share score</button>' : '') + links() + '</div>' +
+        (LB.on() ? '<div id="lb"></div>' : '') +
         '</div>';
       ui.className = 'show';
+      if (LB.on()) lbBox(best > 0 ? LB.submit(G.id, best) : LB.top(G.id));
       document.getElementById('retry').onclick = retry;
       var rv = document.getElementById('revive'); if (rv) rv.onclick = revive;
       var sh = document.getElementById('share'); if (sh) sh.onclick = function () { share(sh); };
@@ -313,11 +374,12 @@
 
     cv.addEventListener('pointerdown', function (e) { e.preventDefault(); press(); });
     ui.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('button,a')) return;
+      if (e.target.closest('button,a,input,form')) return;
       press();
     });
     window.addEventListener('keydown', function (e) {
       if (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'ArrowUp') return;
+      if (e.target && /^(INPUT|BUTTON|A)$/.test(e.target.tagName)) return;
       e.preventDefault();
       if (!e.repeat) press();
     });
