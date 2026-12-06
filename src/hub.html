@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salt Mine | Three tiny games that hate you</title>
+<meta name="description" content="Three free one-tap browser games. Each takes ten seconds to learn and will ruin your afternoon.">
+<meta property="og:title" content="Salt Mine">
+<meta property="og:description" content="Three tiny one-tap games that hate you.">
+<meta name="theme-color" content="#0d0b14">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; background: #0d0b14; color: #fff;
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: clamp(28px, 7vw, 72px) 20px 48px;
+  }
+  main { max-width: 760px; margin: 0 auto; }
+  .kicker { font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #ff4d6d; }
+  h1 { font-size: clamp(44px, 11vw, 84px); font-weight: 900; letter-spacing: -.03em; line-height: .95; margin: 14px 0 18px; text-wrap: balance; }
+  .lead { font-size: 18px; line-height: 1.5; color: rgba(255,255,255,.7); max-width: 46ch; }
+  .grid { display: grid; gap: 14px; margin-top: 40px; }
+  .card {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; align-items: center;
+    padding: 22px 24px; border-radius: 18px; text-decoration: none; color: #fff;
+    background: rgba(255,255,255,.05); border-left: 6px solid var(--c);
+    transition: transform .12s, background .12s;
+  }
+  .card:hover { background: rgba(255,255,255,.09); transform: translateX(4px); }
+  .card:focus-visible, .tip:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .name { font-size: 28px; font-weight: 900; letter-spacing: -.01em; }
+  .tag { grid-column: 1; font-size: 15px; line-height: 1.4; color: rgba(255,255,255,.65); }
+  .go {
+    grid-column: 2; grid-row: 1 / span 2; background: var(--c); color: #0d0b14;
+    font-weight: 900; font-size: 14px; letter-spacing: .08em; text-transform: uppercase;
+    padding: 11px 18px; border-radius: 999px;
+  }
+  footer { margin-top: 40px; font-size: 13px; color: rgba(255,255,255,.4); display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .tip { color: #fff; background: rgba(255,255,255,.1); padding: 9px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Salt Mine</div>
+  <h1>Three tiny games that hate you.</h1>
+  <p class="lead">One tap each. Ten seconds to learn. Free in your browser, on phone or desktop. Your best score is saved on this device.</p>
+  <div class="grid">
+<!--CARDS-->
+  </div>
+  <footer><span>No sign-up. No download.</span><!--TIP--></footer>
+</main>
+</body>
+</html>
