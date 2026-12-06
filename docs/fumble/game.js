@@ -46,7 +46,7 @@
       if (this.bx < BR) { this.bx = BR; this.vx = -this.vx * 0.8; }
       if (this.bx > 400 - BR) { this.bx = 400 - BR; this.vx = -this.vx * 0.8; }
       if (this.by >= RIM && this.vy > 0) {
-        var d = Math.abs(this.bx - this.bucketX()), ok = this.bw(K) / 2 - 4;
+        var d = Math.abs(this.bx - this.bucketX()), ok = this.bw(K) / 2;
         if (d <= ok) {
           K.point(1);
           this.held = true; this.fuse = this.fuseMax(K); this.splash = 1;

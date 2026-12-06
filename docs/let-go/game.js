@@ -22,10 +22,10 @@
       while (this.pl.length <= upTo) {
         var i = this.pl.length, prev = this.pl[i - 1], x;
         do { x = 70 + Math.random() * 260; } while (Math.abs(x - prev.x) < 60);
-        this.pl.push({ x: x, y: prev.y - Math.min(280, 185 + i * 3), r: Math.max(32, 58 - i * 0.7) });
+        this.pl.push({ x: x, y: prev.y - Math.min(240, 185 + i * 3), r: Math.max(46, 58 - i * 0.5) });
       }
     },
-    speed: function (K) { return Math.min(660, 390 + K.score * 5); },
+    speed: function (K) { return Math.min(460, 390 + K.score * 3); },
     revive: function () {
       var p = this.pl[this.from];
       this.cur = this.from; this.fly = false; this.orbitR = p.r;
@@ -67,6 +67,7 @@
             break;
           }
         }
+        if (this.fly && this.py > this.voidY) { K.die('The red got you mid-flight.'); return; }
         if (this.fly && (this.px < -30 || this.px > 430 || this.py < this.cam - 80 || this.py > this.voidY)) {
           K.die(this.miss < 160
             ? 'Missed the ring by ' + Math.max(1, Math.round(this.miss)) + 'px.'

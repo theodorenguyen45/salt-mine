@@ -98,57 +98,59 @@
     interstitial: function () {
       var self = this;
       this.sinceInter = 0; this.lastInter = Date.now();
-      var p = new Promise(function (res) {
-        var on = function () { adMute = true; }, off = function () { adMute = false; res(); };
-        try {
-          if (self.p === 'crazygames') {
-            window.CrazyGames.SDK.ad.requestAd('midgame', { adStarted: on, adFinished: off, adError: off });
-          } else if (self.p === 'poki') {
-            window.PokiSDK.commercialBreak(on).then(off, off);
-          } else if (self.p === 'adsense') {
-            window.adBreak({ type: 'next', name: 'retry', beforeAd: on, afterAd: function () { adMute = false; }, adBreakDone: off });
-          } else if (self.p === 'test') {
-            fakeAd('[test] interstitial ad').then(off);
-          } else off();
-        } catch (e) { off(); }
+      return adCall(45000, undefined, function (on, finish) {
+        var off = function () { finish(undefined); };
+        if (self.p === 'crazygames') {
+          window.CrazyGames.SDK.ad.requestAd('midgame', { adStarted: on, adFinished: off, adError: off });
+        } else if (self.p === 'poki') {
+          window.PokiSDK.commercialBreak(on).then(off, off);
+        } else if (self.p === 'adsense') {
+          window.adBreak({ type: 'next', name: 'retry', beforeAd: on, adBreakDone: off });
+        } else if (self.p === 'test') {
+          on(); fakeAd('[test] interstitial ad').then(off);
+        } else off();
       });
-      return timeout(p, 45000, undefined);
     },
     rewarded: function () {
       var self = this;
-      var p = new Promise(function (res) {
-        var on = function () { adMute = true; };
-        var end = function (ok) { adMute = false; res(!!ok); };
-        try {
-          if (self.p === 'crazygames') {
-            window.CrazyGames.SDK.ad.requestAd('rewarded', {
-              adStarted: on, adFinished: function () { end(true); }, adError: function () { end(false); }
-            });
-          } else if (self.p === 'poki') {
-            window.PokiSDK.rewardedBreak(on).then(end, function () { end(false); });
-          } else if (self.p === 'adsense') {
-            var viewed = false, offered = false;
-            window.adBreak({
-              type: 'reward', name: 'revive',
-              beforeAd: on,
-              afterAd: function () { adMute = false; },
-              beforeReward: function (show) { offered = true; show(); },
-              adDismissed: function () {},
-              adViewed: function () { viewed = true; },
-              adBreakDone: function () { end(offered && viewed); }
-            });
-          } else if (self.p === 'test') {
-            fakeAd('[test] rewarded ad').then(end);
-          } else end(false);
-        } catch (e) { end(false); }
+      return adCall(60000, false, function (on, finish) {
+        if (self.p === 'crazygames') {
+          window.CrazyGames.SDK.ad.requestAd('rewarded', {
+            adStarted: on, adFinished: function () { finish(true); }, adError: function () { finish(false); }
+          });
+        } else if (self.p === 'poki') {
+          window.PokiSDK.rewardedBreak(on).then(function (ok) { finish(!!ok); }, function () { finish(false); });
+        } else if (self.p === 'adsense') {
+          var viewed = false, offered = false;
+          window.adBreak({
+            type: 'reward', name: 'revive',
+            beforeAd: on,
+            beforeReward: function (show) { offered = true; show(); },
+            adDismissed: function () {},
+            adViewed: function () { viewed = true; },
+            adBreakDone: function () { finish(offered && viewed); }
+          });
+        } else if (self.p === 'test') {
+          on(); fakeAd('[test] rewarded ad').then(function () { finish(true); });
+        } else finish(false);
       });
-      return timeout(p, 60000, false);
     }
   };
-  function timeout(p, ms, fallback) {
-    return Promise.race([p, new Promise(function (res) {
-      setTimeout(function () { adMute = false; res(fallback); }, ms);
-    })]);
+  /* Runs one ad request. It always settles exactly once: on the SDK's answer, after 10s if no
+     ad has started, or after `ms` at the latest. Late SDK callbacks are ignored, so sound can
+     never be left muted and a silent SDK can never freeze the game. */
+  function adCall(ms, fallback, start) {
+    return new Promise(function (res) {
+      var done = false, started = false, tMax, tStart;
+      var finish = function (v) {
+        if (done) return;
+        done = true; clearTimeout(tMax); clearTimeout(tStart); adMute = false; res(v);
+      };
+      var on = function () { if (done) return; started = true; clearTimeout(tStart); adMute = true; };
+      tMax = setTimeout(function () { finish(fallback); }, ms);
+      tStart = setTimeout(function () { if (!started) finish(fallback); }, 10000);
+      try { start(on, finish); } catch (e) { finish(fallback); }
+    });
   }
 
   var TAUNTS = [
@@ -200,7 +202,7 @@
     var key = 'salt.' + G.id + '.';
     var best = store.get(key + 'best', 0), deaths = store.get(key + 'deaths', 0);
     var state = 'menu', paused = false, score = 0, revived = false, deadAt = 0;
-    var detail = '', shake = 0, dpr = 1, sc = 1, ox = 0, oy = 0, lastTaunt = -1;
+    var prevBest = best, detail = '', shake = 0, dpr = 1, sc = 1, ox = 0, oy = 0, lastTaunt = -1;
 
     var K = {
       W: W, H: H, beep: beep,
@@ -288,6 +290,7 @@
     function showDead(prevBest, allowRevive) {
       var isBest = score > prevBest, gap = prevBest - score, sub;
       if (isBest) sub = prevBest ? 'New best. Was ' + prevBest + '.' : 'New best.';
+      else if (!prevBest) sub = 'Nothing on the board yet.';
       else if (gap === 0) sub = 'Tied your best. Not beaten. Tied.';
       else sub = gap + ' short of your best (' + prevBest + ')';
       var t;
@@ -346,7 +349,7 @@
           Ads.start();
         } else {
           state = 'dead'; deadAt = performance.now();
-          showDead(best, false);
+          showDead(prevBest, false);
         }
       });
     }
@@ -356,12 +359,12 @@
       state = 'dead'; deadAt = performance.now(); detail = d || '';
       deaths++; store.set(key + 'deaths', deaths);
       Ads.sinceInter++;
-      var prev = best;
+      prevBest = best;
       if (score > best) { best = score; store.set(key + 'best', best); }
       shake = 16;
       beep(190, 0.35, 'sawtooth', 0.09, 45);
       Ads.stop();
-      showDead(prev, !revived && score >= 3 && Ads.canReward());
+      showDead(prevBest, !revived && score >= 3 && Ads.canReward());
     }
 
     function press() {
@@ -386,7 +389,10 @@
     document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     function paintMute() { muteBtn.textContent = muted ? 'Sound off' : 'Sound on'; }
-    muteBtn.onclick = function () { muted = !muted; store.set('salt.muted', muted); paintMute(); };
+    muteBtn.onclick = function () { muted = !muted; store.set('salt.muted', muted); paintMute(); muteBtn.blur(); };
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && state === 'play') paused = true;
+    });
     paintMute();
 
     var last = performance.now(), acc = 0;
@@ -412,10 +418,17 @@
         ctx.font = '800 64px ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
         ctx.fillText(score, W / 2, G.scoreY || 86);
         if (paused) {
+          ctx.textAlign = 'center';
           ctx.font = '700 18px system-ui, sans-serif';
           ctx.fillStyle = G.accent;
           ctx.fillText('TAP TO CONTINUE', W / 2, H - 70);
         }
+      }
+      if (state === 'ad') {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '700 16px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,.6)';
+        ctx.fillText('Loading\u2026', W / 2, H - 70);
       }
       ctx.restore();
       requestAnimationFrame(frame);
