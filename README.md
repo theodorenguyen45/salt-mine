@@ -1,6 +1,6 @@
 # Salt Mine
 
-Six one-tap browser games built to be hard, short and replayable.
+Sixteen one-tap browser games built to be hard, short and replayable.
 
 | Game | Idea |
 | --- | --- |
@@ -10,6 +10,16 @@ Six one-tap browser games built to be hard, short and replayable.
 | Flinch | Tap on green, never on red, inside a window that keeps closing. |
 | Wobble | Keep a pole upright with one button that flips which way you push. |
 | Fumble | Drop a swinging ball into a bucket that will not sit still. |
+| Swerve | Each tap flips your sideways drift. Thread the gaps in the falling walls. |
+| Blind Spot | A dot slides behind a curtain. Tap when you think it is on the line. |
+| Greedy | Pump the balloon, bank it before it bursts. |
+| U-Turn | Circle a track, reverse with a tap, grab pips, avoid shards. |
+| Liar | Tap only when the colour word matches its ink. |
+| Overhang | Stack sliding slabs. Overhang is sliced off. |
+| Fifty Fifty | Cut a lopsided shape into equal halves. |
+| Keep Time | Hear four beats, then keep tapping the tempo in silence. |
+| Trip | Auto-runner: jump blocks, stay under bars, slam down between them. |
+| Edge Case | Brake a sliding block so it stops right at the cliff edge. |
 
 ## Layout
 

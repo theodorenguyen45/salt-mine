@@ -21,7 +21,27 @@ const games = [
   { id: 'wobble', name: 'Wobble', color: '#ff9f43',
     tagline: 'Keep the pole up. Every tap flips which way you push.' },
   { id: 'fumble', name: 'Fumble', color: '#7bdff2',
-    tagline: 'Drop the swinging ball into the bucket. The bucket has other plans.' }
+    tagline: 'Drop the swinging ball into the bucket. The bucket has other plans.' },
+  { id: 'swerve', name: 'Swerve', color: '#c77dff',
+    tagline: 'Every tap flips your drift. The gaps do not care.' },
+  { id: 'blind-spot', name: 'Blind Spot', color: '#ffb703',
+    tagline: 'The dot goes behind the curtain. Tap when you think it is on the line.' },
+  { id: 'greedy', name: 'Greedy', color: '#ff5d8f',
+    tagline: 'One more pump. It will probably hold.' },
+  { id: 'u-turn', name: 'U-Turn', color: '#4cc9f0',
+    tagline: 'Round and round. Tap to turn back before something sharp turns up.' },
+  { id: 'liar', name: 'Liar', color: '#f72585',
+    tagline: 'Tap when the word tells the truth. Most of them are lying.' },
+  { id: 'overhang', name: 'Overhang', color: '#80ed99',
+    tagline: 'Stack the slabs. Whatever hangs over gets cut off.' },
+  { id: 'fifty-fifty', name: 'Fifty Fifty', color: '#ffd166',
+    tagline: 'Cut the shape exactly in half. Exactly.' },
+  { id: 'keep-time', name: 'Keep Time', color: '#06d6a0',
+    tagline: 'Four beats to learn the tempo. Then the music stops and you do not.' },
+  { id: 'trip', name: 'Trip', color: '#ff7b00',
+    tagline: 'Jump the blocks. Do not jump the bars. Simple.' },
+  { id: 'edge-case', name: 'Edge Case', color: '#e63946',
+    tagline: 'Brake as late as you dare. The cliff is not moving.' }
 ];
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

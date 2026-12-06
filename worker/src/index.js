@@ -1,9 +1,12 @@
 /* Salt Mine leaderboard: one best score per player per game, stored in Cloudflare D1.
    GET  /top?game=<id>                 -> { top: [{name, score}] }
    POST /score {game, pid, name, score} -> { top, rank, total, best } */
-const GAMES = ['hairline', 'upside-frown', 'let-go', 'flinch', 'wobble', 'fumble'];
+const GAMES = ['hairline', 'upside-frown', 'let-go', 'flinch', 'wobble', 'fumble', 'swerve', 'blind-spot', 'greedy',
+  'u-turn', 'liar', 'overhang', 'fifty-fifty', 'keep-time', 'trip', 'edge-case'];
 // Ceilings well above what a person can reach; anything higher is rejected as fake.
-const MAX_SCORE = { hairline: 1500, 'upside-frown': 1500, 'let-go': 800, flinch: 400, wobble: 3600, fumble: 800 };
+const MAX_SCORE = { hairline: 1500, 'upside-frown': 1500, 'let-go': 800, flinch: 400, wobble: 3600, fumble: 800,
+  swerve: 800, 'blind-spot': 1000, greedy: 1500, 'u-turn': 400, liar: 250, overhang: 300, 'fifty-fifty': 300,
+  'keep-time': 400, trip: 600, 'edge-case': 300 };
 const MAX_PLAYERS_PER_IP = 20;
 
 const cors = {
