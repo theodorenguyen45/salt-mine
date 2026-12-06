@@ -13,7 +13,7 @@ Everything you need is in this folder:
 A ready-made Effect House project is in the `project` folder next to this file: open
 `project/effect.ehproj` in Effect House (File > Open) and skip to "Submit it". It was built
 and played in the Effect House 5.17 preview (menu, a round, losing, retry) with no script
-errors. It has not been tried on a phone yet, so do step 9 below before submitting. The
+errors. It has not been tried on a phone yet, so do the "Try it on your phone" step below before submitting. The
 build steps are only needed if you want to rebuild it by hand.
 
 ## Before you start
