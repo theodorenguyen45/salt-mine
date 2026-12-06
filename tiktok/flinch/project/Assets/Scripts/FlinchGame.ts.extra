@@ -1,0 +1,23 @@
+[
+  {
+    "guid": {
+      "a": "f379c993-8812-6fc6-036e-738325e1a836",
+      "b": ""
+    },
+    "extraType": "ResItemJSScript",
+    "name": "FlinchGame",
+    "version": "0.1.0",
+    "authorizationInfo": "",
+    "extendedInfo": {
+      "isVisibleInInspector": true,
+      "hideInPanel": false,
+      "expandInPanel": false
+    },
+    "objGuid": "",
+    "resourceFilePath": "/var/folders/f2/zzhyj76d2nb87q3wr1cnznhr0000gn/T/eh-source-09Kw2V/FlinchGame.ts",
+    "references": [],
+    "scriptAnnotation": [],
+    "needCompile": true,
+    "isUserScript": true
+  }
+]

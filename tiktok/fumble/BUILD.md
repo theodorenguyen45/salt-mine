@@ -9,9 +9,11 @@ Everything you need is in this folder:
 - `assets/ball.png`, `assets/dot.png`, `assets/bucket.png`: the three images.
 - `assets/icon.png`: the effect icon (162 x 162, the size TikTok asks for).
 
-The code uses only functions shown in TikTok's own Effect House tutorials, but it has not
-been run inside Effect House. Expect to fix a small thing or two on the first try; the
-"If something is off" section covers the likely ones.
+A ready-made Effect House project is in the `project` folder next to this file: open
+`project/effect.ehproj` in Effect House (File > Open) and skip to "Submit it". It was built
+and played in the Effect House 5.17 preview (menu, a round, losing, retry) with no script
+errors. It has not been tried on a phone yet, so do step 9 below before submitting. The
+build steps are only needed if you want to rebuild it by hand.
 
 ## Before you start
 

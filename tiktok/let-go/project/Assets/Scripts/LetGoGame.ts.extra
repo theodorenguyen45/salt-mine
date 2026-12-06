@@ -1,0 +1,23 @@
+[
+  {
+    "guid": {
+      "a": "b211d53e-5727-3529-5de9-b67a69b2fbbf",
+      "b": ""
+    },
+    "extraType": "ResItemJSScript",
+    "name": "LetGoGame",
+    "version": "0.1.0",
+    "authorizationInfo": "",
+    "extendedInfo": {
+      "isVisibleInInspector": true,
+      "hideInPanel": false,
+      "expandInPanel": false
+    },
+    "objGuid": "",
+    "resourceFilePath": "/var/folders/f2/zzhyj76d2nb87q3wr1cnznhr0000gn/T/eh-source-yqmbzb/LetGoGame.ts",
+    "references": [],
+    "scriptAnnotation": [],
+    "needCompile": true,
+    "isUserScript": true
+  }
+]

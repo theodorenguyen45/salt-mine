@@ -1,0 +1,32 @@
+[
+  {
+    "guid": {
+      "a": "eca19db7-98d5-7744-fe53-8b5750dcf869",
+      "b": ""
+    },
+    "extraType": "ResItemPNGImage",
+    "name": "head",
+    "version": "0.2.0",
+    "rttiType": "Texture",
+    "authorizationInfo": "",
+    "extendedInfo": {
+      "isVisibleInInspector": true,
+      "hideInPanel": false,
+      "expandInPanel": false
+    },
+    "compressionType": 0,
+    "compressQuality": 0,
+    "compressMaxResolution": 512,
+    "enableMipmap": false,
+    "filterMin": 1,
+    "filterMag": 1,
+    "filterMipmap": 0,
+    "wrapModeS": 0,
+    "wrapModeT": 0,
+    "wrapModeR": 0,
+    "premultiplyAlpha": false,
+    "objGuid": "",
+    "resourceFilePath": "/Users/theo/Dev/Games/tiktok/wobble/assets/head.png",
+    "references": []
+  }
+]

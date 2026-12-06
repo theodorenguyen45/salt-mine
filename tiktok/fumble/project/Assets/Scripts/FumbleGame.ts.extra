@@ -1,0 +1,23 @@
+[
+  {
+    "guid": {
+      "a": "7c685704-a2b2-5142-43f3-6acba26f0134",
+      "b": ""
+    },
+    "extraType": "ResItemJSScript",
+    "name": "FumbleGame",
+    "version": "0.1.0",
+    "authorizationInfo": "",
+    "extendedInfo": {
+      "isVisibleInInspector": true,
+      "hideInPanel": false,
+      "expandInPanel": false
+    },
+    "objGuid": "",
+    "resourceFilePath": "/var/folders/f2/zzhyj76d2nb87q3wr1cnznhr0000gn/T/eh-source-SOBakD/FumbleGame.ts",
+    "references": [],
+    "scriptAnnotation": [],
+    "needCompile": true,
+    "isUserScript": true
+  }
+]

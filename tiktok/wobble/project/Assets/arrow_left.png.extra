@@ -1,0 +1,32 @@
+[
+  {
+    "guid": {
+      "a": "5dfbd588-277a-d967-b1b7-8183307939b1",
+      "b": ""
+    },
+    "extraType": "ResItemPNGImage",
+    "name": "arrow_left",
+    "version": "0.2.0",
+    "rttiType": "Texture",
+    "authorizationInfo": "",
+    "extendedInfo": {
+      "isVisibleInInspector": true,
+      "hideInPanel": false,
+      "expandInPanel": false
+    },
+    "compressionType": 0,
+    "compressQuality": 0,
+    "compressMaxResolution": 512,
+    "enableMipmap": false,
+    "filterMin": 1,
+    "filterMag": 1,
+    "filterMipmap": 0,
+    "wrapModeS": 0,
+    "wrapModeT": 0,
+    "wrapModeR": 0,
+    "premultiplyAlpha": false,
+    "objGuid": "",
+    "resourceFilePath": "/Users/theo/Dev/Games/tiktok/wobble/assets/arrow_left.png",
+    "references": []
+  }
+]

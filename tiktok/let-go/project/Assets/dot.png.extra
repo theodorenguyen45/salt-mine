@@ -1,0 +1,32 @@
+[
+  {
+    "guid": {
+      "a": "6ca0aafe-6321-7778-19f5-0b07aea01aa9",
+      "b": ""
+    },
+    "extraType": "ResItemPNGImage",
+    "name": "dot",
+    "version": "0.2.0",
+    "rttiType": "Texture",
+    "authorizationInfo": "",
+    "extendedInfo": {
+      "isVisibleInInspector": true,
+      "hideInPanel": false,
+      "expandInPanel": false
+    },
+    "compressionType": 0,
+    "compressQuality": 0,
+    "compressMaxResolution": 512,
+    "enableMipmap": false,
+    "filterMin": 1,
+    "filterMag": 1,
+    "filterMipmap": 0,
+    "wrapModeS": 0,
+    "wrapModeT": 0,
+    "wrapModeR": 0,
+    "premultiplyAlpha": false,
+    "objGuid": "",
+    "resourceFilePath": "/Users/theo/Dev/Games/tiktok/let-go/assets/dot.png",
+    "references": []
+  }
+]

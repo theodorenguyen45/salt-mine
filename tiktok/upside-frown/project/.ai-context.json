@@ -1,0 +1,336 @@
+{
+  "version": 1,
+  "annotations": {},
+  "handoff": {
+    "plan": "plan_type: general\nscene_representation:\n  planning_mode: explicit\n  decision_summary: Screen-space 2D overlay on the live camera feed built from Screen Images and 2D\n    Text, with one controller object hosting the script.\n  space:\n    kind: screen_2d\n    description: 720x1280 portrait screen space under the 2D camera\n  content_form:\n    kind: sprites_and_text\n    description: Screen Image sprites and 2D Text\n  requirements:\n    - id: overlay\n      description: Game sprites and text render over the visible camera feed\n      must: true\n      layer_refs:\n        - game2d\n      verification_refs:\n        - v1\n  layers:\n    - id: game2d\n      role: gameplay\n      description: All game sprites and text\n      space:\n        kind: screen_2d\n        description: screen space\n      content_form:\n        kind: sprites_and_text\n        description: sprites and text\n      requirement_refs:\n        - overlay\n  verification:\n    - id: v1\n      description: Preview shows the title message and game sprites over the camera feed\n      requirement_refs:\n        - overlay\n      views_or_states:\n        - menu\n      success_criteria: title text and sprites visible\n  fallbacks:\n    unknown_requirement: adapt_and_verify\n    unmet_must: stop_and_explain\ncontent: \"UpsideFrownGame: a one-tap 2D mini game. All behaviour is in one existing user-written\n  APJS script attached to a GameController object; the script positions, sizes and tints the 2D\n  objects every frame. Assets are user-supplied PNGs. No generated assets.\"\n",
+    "updatedAt": "2026-12-06T07:36:42.053Z",
+    "autoBrief": {
+      "summary": "Auto-baseline at save: 20 object(s) in 2 render group(s); scripts: UpsideFrownGame; resources: 4 (4 Texture2D).",
+      "updatedAt": "2026-12-06T07:36:51.274Z"
+    }
+  },
+  "shortIdMap": {
+    "mappings": [
+      {
+        "guid": "43a08492-67ce-7efa-5a8b-64d19f855aa2",
+        "shortId": "r1",
+        "type": "resource"
+      },
+      {
+        "guid": "f634e6bd-4b91-587d-cd37-dda4e604fb14",
+        "shortId": "r2",
+        "type": "resource"
+      },
+      {
+        "guid": "9f51d410-87dd-0806-b644-6d4fde0925fe",
+        "shortId": "r3",
+        "type": "resource"
+      },
+      {
+        "guid": "3ffeb7bc-f199-7a1b-e739-6424614643e7",
+        "shortId": "r4",
+        "type": "resource"
+      },
+      {
+        "guid": "604e5633-0a69-6fb3-139c-1d4994bae629",
+        "shortId": "s1",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "92d45d3b-8820-4ebe-5c53-58e4c9ce2c58",
+        "shortId": "c1",
+        "type": "component"
+      },
+      {
+        "guid": "bd5f7485-19c5-9bde-6858-47588ec9cf4c",
+        "shortId": "c2",
+        "type": "component"
+      },
+      {
+        "guid": "255fc92c-9c35-88bc-d0c3-947198b84121",
+        "shortId": "s2",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "b5f4cf8d-0bc4-fb4d-27a5-6fffd7954d83",
+        "shortId": "c3",
+        "type": "component"
+      },
+      {
+        "guid": "990310c3-7ce7-fa3e-7e74-206b635b6112",
+        "shortId": "c4",
+        "type": "component"
+      },
+      {
+        "guid": "a48ac911-a1f9-24fd-1366-bca9c2741b1b",
+        "shortId": "s3",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "a1fa0be3-3872-d8fc-0645-0b150b34777a",
+        "shortId": "c5",
+        "type": "component"
+      },
+      {
+        "guid": "eaf5fe77-523b-2484-da5b-fcbb4de0c127",
+        "shortId": "c6",
+        "type": "component"
+      },
+      {
+        "guid": "273f7f36-5b42-53da-f9e3-a9afac53fdca",
+        "shortId": "s4",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "200ced40-689e-2bf0-8bd8-abbf87417cfa",
+        "shortId": "c7",
+        "type": "component"
+      },
+      {
+        "guid": "e7272594-8d52-8273-5f75-166909526cdf",
+        "shortId": "c8",
+        "type": "component"
+      },
+      {
+        "guid": "4eab9542-5a31-7dc4-f368-dc26985797c0",
+        "shortId": "s5",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "efc7b0cb-628b-7b70-8af3-9130a1cb0859",
+        "shortId": "c9",
+        "type": "component"
+      },
+      {
+        "guid": "66d2de8b-2573-7a26-05d8-a9aa8542bce9",
+        "shortId": "c10",
+        "type": "component"
+      },
+      {
+        "guid": "64bb436d-1e1f-a264-abdc-426afe13807e",
+        "shortId": "s6",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "82a5934a-d653-ea5c-a152-38bd9fe32cb0",
+        "shortId": "c11",
+        "type": "component"
+      },
+      {
+        "guid": "b49b17c8-800b-e8c9-6258-77b6ecacbf7e",
+        "shortId": "c12",
+        "type": "component"
+      },
+      {
+        "guid": "3b577e38-bdcb-7445-58eb-2448e9fe3cf4",
+        "shortId": "s7",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "9c4cbef8-46f1-51b6-82f2-3bef686174e5",
+        "shortId": "c13",
+        "type": "component"
+      },
+      {
+        "guid": "759fe4a0-d3d5-70a7-8a55-e9f72a478a50",
+        "shortId": "c14",
+        "type": "component"
+      },
+      {
+        "guid": "50ef04b9-fd1f-ab69-6ba9-5f65310014a3",
+        "shortId": "s8",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "c5a93262-9543-cec2-33d6-bb5b88420288",
+        "shortId": "c15",
+        "type": "component"
+      },
+      {
+        "guid": "fcd009a3-5c5a-822d-a26a-6fec0ba0600d",
+        "shortId": "c16",
+        "type": "component"
+      },
+      {
+        "guid": "a3cf0822-f0e8-fd6a-4061-95863d48aaea",
+        "shortId": "s9",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "8eeb2d52-0726-f474-69a9-3d705831ef32",
+        "shortId": "c17",
+        "type": "component"
+      },
+      {
+        "guid": "6c195b18-850d-fd7f-79e7-b9e80e0969e4",
+        "shortId": "c18",
+        "type": "component"
+      },
+      {
+        "guid": "3049e850-8e1b-fcf2-e0bb-66c6cd673f82",
+        "shortId": "s10",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "832e2739-3561-3e95-966e-fab2dc93abb6",
+        "shortId": "c19",
+        "type": "component"
+      },
+      {
+        "guid": "d071b923-b0df-223e-8011-306446cd097f",
+        "shortId": "c20",
+        "type": "component"
+      },
+      {
+        "guid": "b1e33c63-d6af-3ca5-ae2a-f5e8ab187d71",
+        "shortId": "s11",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "d4af4d3a-301e-5b1a-bf1a-fbed54d88e68",
+        "shortId": "c21",
+        "type": "component"
+      },
+      {
+        "guid": "ef6b314d-721d-6307-17bb-3bb113d3b24a",
+        "shortId": "c22",
+        "type": "component"
+      },
+      {
+        "guid": "20c5b3bd-381a-4b39-71b6-7073f70f3498",
+        "shortId": "s12",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "e14770f9-1d5e-9d1c-bc24-8d1af537ac48",
+        "shortId": "c23",
+        "type": "component"
+      },
+      {
+        "guid": "30953555-89bd-099b-a59b-7046eaa6ce99",
+        "shortId": "c24",
+        "type": "component"
+      },
+      {
+        "guid": "33dad46c-c8c1-01d1-6556-9ad26a2dd9ce",
+        "shortId": "s13",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "57a7fdef-b409-dc54-c2c1-53d809428b71",
+        "shortId": "c25",
+        "type": "component"
+      },
+      {
+        "guid": "f3b15430-98bb-8d93-d00b-5cdea95614d0",
+        "shortId": "c26",
+        "type": "component"
+      },
+      {
+        "guid": "87e3b80c-d964-87a3-9ec0-674aae9061ea",
+        "shortId": "s14",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "7f2eba1a-1cff-d3be-8b39-67616ef393ce",
+        "shortId": "c27",
+        "type": "component"
+      },
+      {
+        "guid": "980e22e9-1a9d-f1f8-f143-995ce0bfd971",
+        "shortId": "c28",
+        "type": "component"
+      },
+      {
+        "guid": "fe21ba26-ecb7-d2b8-15d8-f0ec0ae3ae80",
+        "shortId": "s15",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "a78436c3-7313-b4ff-08c4-ec2084b40a88",
+        "shortId": "c29",
+        "type": "component"
+      },
+      {
+        "guid": "7d073ab0-f59c-8516-3839-4a5a2ca41e3a",
+        "shortId": "c30",
+        "type": "component"
+      },
+      {
+        "guid": "4c29a497-2a96-d566-538f-d7fc8be9dbaf",
+        "shortId": "s16",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "68e1ce57-2b7c-deee-7011-5ff65e79c9d7",
+        "shortId": "c31",
+        "type": "component"
+      },
+      {
+        "guid": "2d571118-c9e0-0c83-52bb-697130797571",
+        "shortId": "c32",
+        "type": "component"
+      },
+      {
+        "guid": "05d6484d-5b12-98df-8d60-e62a21b81977",
+        "shortId": "s17",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "097fb158-5243-b0de-60a4-4b88700d6afe",
+        "shortId": "c33",
+        "type": "component"
+      },
+      {
+        "guid": "eccd9523-1634-693e-aa3e-6f6b149b3355",
+        "shortId": "c34",
+        "type": "component"
+      },
+      {
+        "guid": "cbfe2bf6-0efc-a92f-bdf7-a0aede62f959",
+        "shortId": "s18",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "85583789-967b-5a76-9718-0f7a63b5c718",
+        "shortId": "c35",
+        "type": "component"
+      },
+      {
+        "guid": "a257c362-30df-cea7-f771-d5a0a4fbb886",
+        "shortId": "c36",
+        "type": "component"
+      },
+      {
+        "guid": "f05c89bd-bf11-a682-2fb7-3287ecd057a9",
+        "shortId": "s19",
+        "type": "sceneObject"
+      },
+      {
+        "guid": "7ed6f203-92f4-d227-723b-b809ed3eac03",
+        "shortId": "c37",
+        "type": "component"
+      },
+      {
+        "guid": "00000000-0000-0000-0000-0000000000c0",
+        "shortId": "r5",
+        "type": "resource"
+      },
+      {
+        "guid": "a129eb5a-d556-4559-249c-5c8c5f7b8d8d",
+        "shortId": "r6",
+        "type": "resource"
+      },
+      {
+        "guid": "6c88d5a4-4d50-6d43-2e99-1a86a7f5f470",
+        "shortId": "r7",
+        "type": "resource"
+      }
+    ],
+    "counters": {
+      "sceneObject": 19,
+      "component": 37,
+      "resource": 7
+    }
+  }
+}

@@ -1,0 +1,19 @@
+[
+  {
+    "guid": {
+      "a": "0ffdaf01-45d9-a3ab-2ab8-6abfe65f181d",
+      "b": ""
+    },
+    "extraType": "ResItemFolder",
+    "name": "Scripts",
+    "version": "0.1.0",
+    "authorizationInfo": "",
+    "extendedInfo": {
+      "isVisibleInInspector": true,
+      "hideInPanel": false,
+      "expandInPanel": true
+    },
+    "objGuid": "",
+    "references": []
+  }
+]
