@@ -6,3 +6,4 @@ node_modules/
 .browser-profile/
 tiktok/*/project/outputs/
 tiktok/*/project/Record/
+.playwright-mcp/
