@@ -1,6 +1,6 @@
 # Lantern Debt
 
-A top-down adventure about owing money to a salt mine. You go down with a lamp on credit.
+A top-down action RPG about owing money to a salt mine. You go down with a lamp on credit.
 Scrip you find comes off the debt. Every death goes on it.
 
 All three chapters are playable start to finish: seventeen rooms and an ending that depends on how much you still owe.
@@ -11,9 +11,20 @@ All three chapters are playable start to finish: seventeen rooms and an ending t
 
 ## How it plays
 
+- **Health and combat:** you have health, shown as pips. Space swings your pick. Pale ones
+  take 3 damage to put down, Listeners 6. Creatures you kill stay dead until you die.
+- **Levels:** kills and quests give experience. Each level adds 1 health, and every second
+  level adds 1 damage.
+- **Company Store:** a hatch in the first room of each chapter sells tonics, a sharper pick,
+  a coat (health), a bigger oil tank and quiet boots. You pay in scrip, and scrip is also what
+  pays your debt, so every purchase puts the debt back up.
+- **Work orders:** three people in the mine each have a job for you, paid in scrip and
+  experience. Tab opens the character screen with your stats, gear and open jobs.
+- **Tonic (Q):** restores 3 health. Braziers also heal you while you stand by them.
+
 - **Lamp:** oil drains while it is lit. Braziers refill it and act as checkpoints.
 - **Shutter (F):** closes the lamp. Pale ones cannot find a dark lamp, but stay dark for
-  six seconds and the dark kills you instead.
+  six seconds and the dark starts taking your health.
 - **Crates:** push them onto weigh plates to open gates, or into pits to make a bridge.
 - **Keys, levers, pick:** the usual, each introduced in its own room.
 - **Creep (Shift):** slow and quiet. Listeners hear a walk from about four tiles and a creep
@@ -23,9 +34,10 @@ All three chapters are playable start to finish: seventeen rooms and an ending t
 - **Sound:** a drone and sparse notes per chapter, footsteps, drips, and a heartbeat while
   something is hunting you. All generated in code, no audio files. M mutes.
 
-Controls: WASD or arrows to move, E to use, F for the shutter, Shift to creep, R to reset a
-room, M to mute, Esc to pause. A gamepad works too (stick or d-pad, A to use, X for the
-shutter, B to creep, Start to pause).
+Controls: WASD or arrows to move, Space to attack, E to use or talk, F for the shutter, Shift
+to creep, Q to drink a tonic, Tab for the character screen, R to reset a room, M to mute, Esc
+to pause. A gamepad works too (stick or d-pad, A to use, X to attack, Y for the shutter, B to
+creep, RB for a tonic, Back for the character screen, Start to pause).
 
 ## Layout
 
@@ -47,8 +59,10 @@ The game also runs in a browser: open `app/index.html`.
 An automated run plays all three chapters in a browser, collects every scrip and reaches the
 ending. Separate checks cover pit, creature and darkness deaths, respawning, hiding with the
 shutter, creeping past a Listener, being heard when walking, pale ones staying out of brine,
-veils stopping a lit lamp, and rotten boards collapsing. The automated run removes the
-creatures, so no run has yet beaten the game with them present. Sound starts without errors
+veils stopping a lit lamp, rotten boards collapsing, killing each creature type, levelling
+up, completing a work order, buying from the store and opening the character screen. The
+automated run removes the creatures, so no run has yet beaten the game with them present,
+and the combat numbers are first guesses. Sound starts without errors
 but has not been listened to by anyone.
 The Apple silicon desktop build was launched and showed the title screen. The Windows and
 Linux builds were produced but not run. No person has played it yet, so difficulty and

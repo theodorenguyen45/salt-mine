@@ -2,6 +2,7 @@
    # rock  . floor  ~ pit  S salt wall (needs pick)  C crate  P weigh plate  G plate gate
    D locked door  k key  o oil  $ scrip  B brazier (checkpoint)  N notice  n person
    E pale one  L lever  g lever gate  T pick  X lift  @ start
+   V Company Store hatch  i quest item
    w brine (slow, loud)  H listener  M veil (parts only for a shut lamp)  c rotten floor (one crossing)  Q ledger */
 var WORLD = {
   start: '0,0',
@@ -13,8 +14,26 @@ var WORLD = {
     { num: 'TWO', name: 'The Brine Level' },
     { num: 'THREE', name: 'The Deep Ledger' }
   ],
+  quests: {
+    tin: { name: 'The lunch tin', hint: 'Somewhere in the Oil Store.', item: 'tin', reward: { scrip: 4, xp: 10 },
+      start: ['One more thing. I left my lunch tin in the Oil Store, south of the Sorting Hall. Bring it back and there is scrip in it for you.'],
+      wait: ['No tin? It is in the Oil Store. So is something else. Mind it.'],
+      done: ['My tin. Dented, but that was me. Here. Four scrip, as promised.', 'There is a hatch in the wall behind me. The Company Store. Spend it or save it. Either way they get it back.'],
+      after: ['Go on. The lift does not come up for people who wait.'] },
+    cull: { name: 'Thin them out', hint: 'Put down 2 Listeners. Space to swing.', kill: 'ear', n: 2, reward: { scrip: 5, tonics: 2, xp: 14 },
+      start: ['The Listeners got in when the water did. Put two of them down and I will make it worth your while. They hit hard. Hit first.'],
+      wait: ['Two Listeners. Space swings your pick. They hear the swing, so make it count.'],
+      done: ['Quieter already. Five scrip and two tonics. Do not drink them both at once.'],
+      after: ['The Sump is past the Brine Hall. That is where the lift is. That is where everything is.'] },
+    seal: { name: 'The brass seal', hint: 'Dropped on the Rotten Floor, south of the Moth Gallery.', item: 'seal', reward: { scrip: 6, xp: 20 },
+      start: ['I dropped the Company seal on the Rotten Floor. Without it I cannot stamp anything, and unstamped debts double. Yours included. Fetch it.'],
+      wait: ['The seal is on the far side of the Rotten Floor. Each board holds one crossing. I learned that the usual way.'],
+      done: ['The seal. Good. Six scrip, and I did not see you down here.'],
+      after: ['The Auditor is past the Audit Hall. Be polite. It will not help.'] }
+  },
   rooms: {
     '0,0': {
+      quest: 'tin',
       ch: 0,
       name: 'Cage Landing',
       notes: [['NOTICE TO DESCENDING STAFF', 'Lamp, oil and rope are issued on account.', 'Your balance is carried below with you.']],
@@ -28,7 +47,7 @@ var WORLD = {
         '##############################',
         '##############################',
         '#####....................#####',
-        '#####..N.................#####',
+        '#####..N........V........#####',
         '#####....................#####',
         '#####......B.............#####',
         '#####....................#####',
@@ -65,6 +84,7 @@ var WORLD = {
         '##############..##############']
     },
     '1,1': {
+      item: { id: 'tin', name: 'a dented lunch tin' },
       ch: 0,
       name: 'Oil Store',
       notes: [['OIL STORE', 'If you hear it breathing, close the lamp and walk away.', 'It follows light. It does not follow you.']],
@@ -81,7 +101,7 @@ var WORLD = {
         '###.............E..........###',
         '###........................###',
         '###..####.###....########..###',
-        '###..#k....#.....#$..$..#..###',
+        '###..#k....#.....#$..$.i#..###',
         '###..#######.....###.####..###',
         '###........................###',
         '##############################']
@@ -178,6 +198,9 @@ var WORLD = {
 
     /* ---------- chapter two ---------- */
     '10,0': {
+      quest: 'cull',
+      npcName: 'PUMP HAND',
+      npc: ['Pumps are dead. I just stand here now. It is still a shift.'],
       ch: 1,
       name: 'Lift Foot',
       notes: [['BRINE LEVEL', 'The pumps failed in the wet season. Wading is permitted.', 'Wading is loud.'],
@@ -186,9 +209,9 @@ var WORLD = {
         '##############################',
         '##############################',
         '####......................####',
-        '####..N...................####',
+        '####..N.............V.....####',
         '####......................####',
-        '####.........B............####',
+        '####.........B..n.........####',
         '####......................####',
         '####..@.......................',
         '####..........................',
@@ -292,6 +315,9 @@ var WORLD = {
 
     /* ---------- chapter three ---------- */
     '20,0': {
+      quest: 'seal',
+      npcName: 'CLERK',
+      npc: ['Nobody comes down here on purpose. You are either lost or summoned.'],
       ch: 2,
       name: 'Counting Stairs',
       notes: [['THE DEEP LEDGER', 'Veils are hung on every door below.', 'A veil parts only for the dark. Shut your lamp and walk.']],
@@ -299,7 +325,7 @@ var WORLD = {
         '##############################',
         '##############################',
         '####................#.....####',
-        '####..N.............#.....####',
+        '####..N.....n..V....#.....####',
         '####................#.....####',
         '####.....B..........#.....####',
         '####................#.....####',
@@ -336,6 +362,7 @@ var WORLD = {
         '##############..##############']
     },
     '21,1': {
+      item: { id: 'seal', name: 'a brass Company seal' },
       ch: 2,
       name: 'The Rotten Floor',
       notes: [['FLOOR CONDEMNED', 'Each board holds one crossing. Count yours before you start.', 'Press R to be put back where you came in.']],
@@ -352,7 +379,7 @@ var WORLD = {
         '###~~~c~~~~~~~~c~~~~~~~c~~~###',
         '###~~~c~~~~~~~~c~~~~~~~c~~~###',
         '###........................###',
-        '###..o........k.........$..###',
+        '###..o....i...k.........$..###',
         '###........................###',
         '##############################',
         '##############################']

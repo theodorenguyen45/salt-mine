@@ -96,7 +96,7 @@
   var keys = {}, hit = {};
   var MAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right',
     ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down',
-    e: 'act', E: 'act', ' ': 'act', Enter: 'act', f: 'lamp', F: 'lamp', q: 'lamp', Q: 'lamp',
+    e: 'act', E: 'act', Enter: 'act', ' ': 'atk', j: 'atk', J: 'atk', f: 'lamp', F: 'lamp', q: 'tonic', Q: 'tonic', Tab: 'char', i: 'char', I: 'char',
     Escape: 'pause', r: 'reset', R: 'reset', Shift: 'creep', m: 'mute', M: 'mute' };
   window.addEventListener('keydown', function (e) {
     var k = MAP[e.key]; if (!k) return;
@@ -112,8 +112,9 @@
     if (!p) return;
     var st = { left: p.axes[0] < -0.4 || (p.buttons[14] && p.buttons[14].pressed), right: p.axes[0] > 0.4 || (p.buttons[15] && p.buttons[15].pressed),
       up: p.axes[1] < -0.4 || (p.buttons[12] && p.buttons[12].pressed), down: p.axes[1] > 0.4 || (p.buttons[13] && p.buttons[13].pressed),
-      act: p.buttons[0] && p.buttons[0].pressed, lamp: p.buttons[2] && p.buttons[2].pressed,
-      creep: p.buttons[1] && p.buttons[1].pressed, pause: p.buttons[9] && p.buttons[9].pressed, reset: p.buttons[3] && p.buttons[3].pressed };
+      act: p.buttons[0] && p.buttons[0].pressed, atk: p.buttons[2] && p.buttons[2].pressed, lamp: p.buttons[3] && p.buttons[3].pressed,
+      tonic: p.buttons[5] && p.buttons[5].pressed, char: p.buttons[8] && p.buttons[8].pressed,
+      creep: p.buttons[1] && p.buttons[1].pressed, pause: p.buttons[9] && p.buttons[9].pressed, reset: p.buttons[4] && p.buttons[4].pressed };
     for (var k in st) {
       if (st[k] && !padPrev[k]) hit[k] = true;
       if (st[k] !== padPrev[k]) keys[k] = !!st[k];
@@ -122,9 +123,10 @@
   }
 
   /* ---------- save ---------- */
-  var SAVEKEY = 'lanternDebt.save.v1';
+  var SAVEKEY = 'lanternDebt.save.v2';
   function freshSave() {
-    return { room: WORLD.start, x: 0, y: 0, flags: {}, scrip: 0, keys: 0, pick: false, deaths: 0, time: 0, done: false, started: false };
+    return { room: WORLD.start, x: 0, y: 0, flags: {}, scrip: 0, keys: 0, pick: false, deaths: 0, time: 0, done: false, started: false,
+      hp: 4, lvl: 1, xp: 0, tonics: 1, gear: { edge: 0, coat: 0, tank: 0, boots: 0 }, quests: {}, items: {}, kills: {}, dead: {}, found: 0 };
   }
   function readSave() { try { return JSON.parse(localStorage.getItem(SAVEKEY)); } catch (e) { return null; } }
   function writeSave() { try { localStorage.setItem(SAVEKEY, JSON.stringify(sv)); } catch (e) { /* private mode */ } }
@@ -133,19 +135,48 @@
   /* ---------- state ---------- */
   var mode = 'title', menuSel = 0, t = 0;
   var R = null;            // current room
-  var P = { x: 0, y: 0, dx: 0, dy: 1, walk: 0, on: true, oil: 100, dread: 0, push: 0, noise: 0, bang: 0, ltx: -1, lty: -1, lroom: '' };
+  var P = { x: 0, y: 0, dx: 0, dy: 1, walk: 0, on: true, oil: 100, dread: 0, push: 0, noise: 0, bang: 0, ltx: -1, lty: -1, lroom: '', inv: 0, swing: 0, cool: 0, kx: 0, ky: 0 };
+  var shake = 0, shopSel = 0;
   var hunted = false, card = 0, SCRIP_TOTAL = 0;
   (function () { for (var k in WORLD.rooms) SCRIP_TOTAL += WORLD.rooms[k].map.join('').split('$').length - 1; })();
   var entry = { x: 0, y: 0 };
   var dialog = null, toast = { text: '', t: 0 }, deadMsg = '', deadT = 0, fade = 0, parts = [], roomTitle = 0;
 
+  var SHOP = [
+    { id: 'tonic', name: 'Tonic', desc: 'Restores 3 health. Q to drink. Carry 3.', base: 3, max: 3 },
+    { id: 'edge', name: 'Pick edge', desc: 'Every swing does 1 more damage.', base: 5, max: 3 },
+    { id: 'coat', name: 'Stout coat', desc: '2 more maximum health.', base: 5, max: 3 },
+    { id: 'tank', name: 'Oil tank', desc: 'The lamp holds 40 more oil.', base: 4, max: 2 },
+    { id: 'boots', name: 'Felt boots', desc: 'Your steps carry a quarter less far.', base: 4, max: 2 }
+  ];
+  function maxHp() { return 4 + (sv.lvl - 1) + sv.gear.coat * 2; }
+  function dmg() { return 1 + sv.gear.edge + (sv.pick ? 1 : 0) + Math.floor((sv.lvl - 1) / 2); }
+  function oilCap() { return 100 + sv.gear.tank * 40; }
+  function xpNeed() { return 8 + sv.lvl * 6; }
+  function price(it) { return it.id === 'tonic' ? it.base : it.base * (sv.gear[it.id] + 1); }
+  function owned(it) { return it.id === 'tonic' ? sv.tonics : sv.gear[it.id]; }
+  function gainXp(n) {
+    sv.xp += n;
+    while (sv.xp >= xpNeed()) {
+      sv.xp -= xpNeed(); sv.lvl++; sv.hp = maxHp();
+      say('Level ' + sv.lvl + '. You are harder to kill.'); beep(392, 0.12, 'square', 0.05); beep(523, 0.12, 'square', 0.05, 0, 0.12); beep(784, 0.25, 'square', 0.05, 0, 0.24);
+      burst(P.x, P.y, '#ffd166', 16);
+    }
+  }
+  function hurt(n, fx, fy, msg) {
+    if (P.inv > 0 || mode !== 'play') return;
+    sv.hp -= n; P.inv = 1; shake = 5;
+    var d = Math.hypot(P.x - fx, P.y - fy) || 1; P.kx = (P.x - fx) / d * 170; P.ky = (P.y - fy) / d * 170;
+    burst(P.x, P.y, '#e63946', 8); beep(160, 0.2, 'sawtooth', 0.08, 70);
+    if (sv.hp <= 0) { sv.hp = 0; die(msg); }
+  }
   function debt() { return WORLD.debt + sv.deaths * WORLD.deathFee - sv.scrip * WORLD.scripValue; }
   function say(text) { toast.text = text; toast.t = 2.8; }
   function fkey(tx, ty) { return R.key + ':' + tx + ',' + ty; }
 
   /* ---------- rooms ---------- */
   function loadRoom(key) {
-    var src = WORLD.rooms[key], g = [], x, y, ch, n = 0, ci = 0;
+    var src = WORLD.rooms[key], g = [], x, y, ch, n = 0, ci = 0, fi = 0, gone = sv.dead[key] || {};
     R = { key: key, name: src.name, src: src, g: g, crates: [], foes: [], braziers: [], plates: [], noteAt: {}, start: null, open: false, lever: !!sv.flags['lever:' + key] };
     for (y = 0; y < ROWS; y++) {
       g.push([]);
@@ -153,8 +184,9 @@
         ch = src.map[y][x];
         if (ch === '@') { R.start = { x: x, y: y }; ch = '.'; }
         else if (ch === 'C') { if (!sv.flags['cg:' + key + ':' + ci]) R.crates.push({ id: ci, tx: x, ty: y, x: x * T, y: y * T }); ci++; ch = '.'; }
-        else if (ch === 'E') { R.foes.push({ kind: 'pale', x: x * T + 8, y: y * T + 8, hx: x, hy: y, st: 'idle', think: 0, gx: x, gy: y, lost: 0, wob: Math.random() * 9 }); ch = '.'; }
-        else if (ch === 'H') { R.foes.push({ kind: 'ear', x: x * T + 8, y: y * T + 8, hx: x, hy: y, st: 'idle', think: 0, gx: x, gy: y, lost: 0, wob: Math.random() * 9 }); ch = '.'; }
+        else if (ch === 'E') { if (!gone[fi]) R.foes.push({ id: fi, hp: 3, hurt: 0, kx: 0, ky: 0, kind: 'pale', x: x * T + 8, y: y * T + 8, hx: x, hy: y, st: 'idle', think: 0, gx: x, gy: y, lost: 0, wob: Math.random() * 9 }); fi++; ch = '.'; }
+        else if (ch === 'H') { if (!gone[fi]) R.foes.push({ id: fi, hp: 6, hurt: 0, kx: 0, ky: 0, kind: 'ear', x: x * T + 8, y: y * T + 8, hx: x, hy: y, st: 'idle', think: 0, gx: x, gy: y, lost: 0, wob: Math.random() * 9 }); fi++; ch = '.'; }
+        else if (ch === 'i' && src.item && sv.items[src.item.id]) ch = '.';
         else if (ch === 'B') R.braziers.push({ x: x * T + 8, y: y * T + 8 });
         else if (ch === 'P') R.plates.push({ x: x, y: y });
         else if (ch === 'N') R.noteAt[x + ',' + y] = n++;
@@ -173,7 +205,7 @@
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) if (R.g[y][x] === '-') R.g[y][x] = 'g';
   }
   function tile(tx, ty) { return tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS ? '.' : R.g[ty][tx]; }
-  function solidCh(ch) { return '#SGgDBLnNQ'.indexOf(ch) >= 0; }
+  function solidCh(ch) { return '#SGgDBLnNQV'.indexOf(ch) >= 0; }
   function crateAt(tx, ty) { for (var i = 0; i < R.crates.length; i++) if (R.crates[i].tx === tx && R.crates[i].ty === ty) return R.crates[i]; return null; }
   function blocked(tx, ty) { var ch = tile(tx, ty); return solidCh(ch) || (ch === 'M' && lit()) || !!crateAt(tx, ty); }
   function inVeil() {
@@ -211,7 +243,7 @@
   function continueGame() { sv = readSave() || freshSave(); loadRoom(sv.room); spawn(); mode = 'play'; }
   function spawn() {
     if (R.key !== sv.room) loadRoom(sv.room);
-    P.x = sv.x; P.y = sv.y; P.oil = 100; P.on = true; P.dread = 0; P.push = 0; P.dx = 0; P.dy = 1; P.noise = 0; P.bang = 0; P.lroom = '';
+    P.x = sv.x; P.y = sv.y; P.oil = oilCap(); sv.hp = maxHp(); P.inv = 1; P.kx = P.ky = 0; P.swing = 0; P.on = true; P.dread = 0; P.push = 0; P.dx = 0; P.dy = 1; P.noise = 0; P.bang = 0; P.lroom = '';
     entry.x = P.x; entry.y = P.y; fade = 1;
   }
   function checkpoint(b) {
@@ -259,10 +291,43 @@
     sv.flags['solved:' + R.key] = 1; writeSave(); openGates('G');
     say('Somewhere, a gate gives up.'); beep(330, 0.25, 'square', 0.05, 660);
   }
+  function questMet(q) { return q.item ? !!sv.items[q.item] : (sv.kills[q.kill] || 0) >= q.n; }
+  function npcTalk() {
+    var q = R.src.quest ? WORLD.quests[R.src.quest] : null, st, lines;
+    if (!q) return talk(R.src.npc, R.src.npcName || '');
+    st = sv.quests[R.src.quest];
+    if (!st) { sv.quests[R.src.quest] = 'on'; lines = R.src.npc.concat(q.start); }
+    else if (st === 'on' && questMet(q)) {
+      sv.quests[R.src.quest] = 'done'; lines = q.done;
+      sv.scrip += q.reward.scrip || 0; sv.tonics = Math.min(3, sv.tonics + (q.reward.tonics || 0)); gainXp(q.reward.xp || 0);
+      beep(660, 0.12, 'square', 0.05); beep(990, 0.2, 'square', 0.05, 0, 0.12);
+    } else lines = st === 'on' ? q.wait : q.after;
+    writeSave(); talk(lines, R.src.npcName || '');
+  }
+  function swing() {
+    P.swing = 0.2; P.cool = 0.36; P.bang = Math.max(P.bang, 0.12); hush(0.09, 2600, 1.2, 0.07);
+    var hx = P.x + P.dx * 13, hy = P.y + P.dy * 13, any = false;
+    for (var i = R.foes.length - 1; i >= 0; i--) {
+      var f = R.foes[i];
+      if (Math.hypot(f.x - hx, f.y - hy) > 19) continue;
+      any = true; f.hp -= dmg(); f.hurt = 0.28; f.kx = P.dx * 150; f.ky = P.dy * 150;
+      f.st = 'seek'; f.lost = 3; f.gx = Math.floor(P.x / T); f.gy = Math.floor(P.y / T);
+      burst(f.x, f.y, f.kind === 'ear' ? '#56616f' : '#d9dee8', 6);
+      if (f.hp <= 0) {
+        R.foes.splice(i, 1); burst(f.x, f.y, '#ffffff', 16); beep(300, 0.25, 'sawtooth', 0.06, 60);
+        (sv.dead[R.key] = sv.dead[R.key] || {})[f.id] = 1;
+        sv.kills[f.kind] = (sv.kills[f.kind] || 0) + 1;
+        if (Math.random() < 0.4) { sv.scrip++; say('It dropped scrip. Do not ask where it kept it.'); }
+        gainXp(f.kind === 'ear' ? 9 : 4); writeSave();
+      }
+    }
+    if (any) { beep(520, 0.06, 'square', 0.06, 200); shake = Math.max(shake, 2); }
+  }
   function interact() {
     var tx = Math.floor((P.x + P.dx * 12) / T), ty = Math.floor((P.y + P.dy * 12) / T), ch = tile(tx, ty);
     if (ch === 'N') talk(R.src.notes[R.noteAt[tx + ',' + ty]], 'NOTICE');
-    else if (ch === 'n') talk(R.src.npc, R.src.npcName || '');
+    else if (ch === 'n') npcTalk();
+    else if (ch === 'V') { mode = 'shop'; shopSel = 0; beep(500, 0.06, 'triangle', 0.04); }
     else if (ch === 'Q') { sv.done = true; writeSave(); mode = 'fin'; card = 0; beep(196, 1.2, 'triangle', 0.06, 392); }
     else if (ch === 'L') {
       R.lever = !R.lever; sv.flags['lever:' + R.key] = R.lever ? 1 : 0; writeSave();
@@ -276,18 +341,28 @@
   }
   function pickup() {
     var tx = Math.floor(P.x / T), ty = Math.floor(P.y / T), ch = tile(tx, ty);
-    if ('ko$T'.indexOf(ch) < 0) return;
+    if ('ko$Ti'.indexOf(ch) < 0) return;
     R.g[ty][tx] = '.'; sv.flags[fkey(tx, ty)] = 1;
     if (ch === 'k') { sv.keys++; say('A key. Company issue.'); beep(880, 0.1, 'square', 0.05, 1320); }
-    if (ch === 'o') { P.oil = Math.min(100, P.oil + 60); say('Lamp oil. It goes on your account.'); beep(440, 0.12, 'triangle', 0.05, 660); }
-    if (ch === '$') { sv.scrip++; say(debt() > 0 ? 'Scrip. Debt now ' + debt() + '.' : 'Scrip. You owe nothing. Do not die.'); beep(990, 0.07, 'square', 0.05, 1480); }
+    if (ch === 'i') { sv.items[R.src.item.id] = 1; say('Found: ' + R.src.item.name + '.'); beep(700, 0.1, 'square', 0.05, 1050); }
+    if (ch === 'o') { P.oil = Math.min(oilCap(), P.oil + 60); say('Lamp oil. It goes on your account.'); beep(440, 0.12, 'triangle', 0.05, 660); }
+    if (ch === '$') { sv.scrip++; sv.found++; say(debt() > 0 ? 'Scrip. Debt now ' + debt() + '.' : 'Scrip. You owe nothing. Do not die.'); beep(990, 0.07, 'square', 0.05, 1480); }
     if (ch === 'T') { sv.pick = true; say('A pick. Face salt and press E.'); beep(520, 0.2, 'square', 0.05, 1040); }
     writeSave();
   }
   function updatePlayer(dt) {
     var ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+    var quiet = 1 - 0.25 * sv.gear.boots;
     P.noise = 0;
-    if (P.bang > 0) { P.bang -= dt; P.noise = 110; }
+    if (P.bang > 0) { P.bang -= dt; P.noise = 110 * quiet; }
+    if (P.inv > 0) P.inv -= dt;
+    if (P.swing > 0) P.swing -= dt;
+    if (P.cool > 0) P.cool -= dt;
+    if (Math.abs(P.kx) + Math.abs(P.ky) > 4) {
+      if (boxFree(P.x + P.kx * dt, P.y)) P.x += P.kx * dt;
+      if (boxFree(P.x, P.y + P.ky * dt)) P.y += P.ky * dt;
+      P.kx *= Math.pow(0.002, dt); P.ky *= Math.pow(0.002, dt);
+    }
     if (ix || iy) {
       if (ix && iy) { P.dx = ix; P.dy = 0; } else { P.dx = ix; P.dy = iy; }
       var wet = tile(Math.floor(P.x / T), Math.floor(P.y / T)) === 'w', creep = !!keys.creep, ox = P.x, oy = P.y, loose = !boxFree(P.x, P.y);
@@ -296,7 +371,7 @@
       if (iy) { if (loose || boxFree(P.x, ny)) P.y = ny; else stuck = true; }
       P.walk += dt * (creep ? 4 : 9);
       var moved = Math.hypot(P.x - ox, P.y - oy);
-      if (moved > 0) { P.noise = Math.max(P.noise, wet ? (creep ? 50 : 120) : (creep ? 26 : 70)); footfall(moved, wet, creep); }
+      if (moved > 0) { P.noise = Math.max(P.noise, (wet ? (creep ? 50 : 120) : (creep ? 26 : 70)) * quiet); footfall(moved, wet, creep); }
       if (stuck && (!ix || !iy)) {
         tryPush(ix, iy);
         var ax = Math.floor((P.x + ix * 9) / T), ay = Math.floor((P.y + iy * 9) / T);
@@ -320,7 +395,11 @@
       P.ltx = ttx; P.lty = tty; P.lroom = R.key;
     }
     var here = tile(ttx, tty);
-    if (here === '~') return die('You walked into a hole. It was not hiding.');
+    if (here === '~') {
+      P.inv = 0; hurt(1, P.x, P.y + 1, 'You walked into a hole. It was not hiding.');
+      if (mode === 'play') { P.x = entry.x; P.y = entry.y; P.kx = P.ky = 0; P.lroom = ''; fade = 0.8; say('You climb out, lighter by one health.'); }
+      return;
+    }
     if (here === 'X') { sv.done = true; writeSave(); mode = 'end'; beep(392, 0.4, 'triangle', 0.06, 784); return; }
     pickup();
 
@@ -330,18 +409,26 @@
       else { P.on = !P.on; beep(P.on ? 600 : 300, 0.05, 'square', 0.04); hush(0.08, P.on ? 2400 : 900, 2, 0.05); }
     }
     if (hit.act) interact();
+    if (mode !== 'play') return;
+    if (hit.atk && P.cool <= 0) swing();
+    if (hit.tonic) {
+      if (!sv.tonics) say('No tonic.');
+      else if (sv.hp >= maxHp()) say('You are not hurt. Yet.');
+      else { sv.tonics--; sv.hp = Math.min(maxHp(), sv.hp + 3); say('Tonic. It tastes like the lamp.'); beep(440, 0.1, 'triangle', 0.05, 880); }
+    }
+    if (hit.char) { mode = 'char'; return; }
     if (hit.reset) { loadRoom(R.key); P.x = entry.x; P.y = entry.y; say('Room reset.'); }
 
     var safe = false;
     for (var i = 0; i < R.braziers.length; i++) {
-      if (Math.hypot(R.braziers[i].x - P.x, R.braziers[i].y - P.y) < 30) { safe = true; checkpoint(R.braziers[i]); P.oil = Math.min(100, P.oil + 45 * dt); }
+      if (Math.hypot(R.braziers[i].x - P.x, R.braziers[i].y - P.y) < 30) { safe = true; checkpoint(R.braziers[i]); P.oil = Math.min(oilCap(), P.oil + 45 * dt); if (sv.hp < maxHp()) { P.heal = (P.heal || 0) + dt; if (P.heal > 0.8) { P.heal = 0; sv.hp++; beep(660, 0.05, 'triangle', 0.03); } } }
     }
     if (P.on && P.oil > 0) {
       P.oil = Math.max(0, P.oil - 1.5 * dt);
       if (P.oil === 0) { say('The lamp is out.'); beep(200, 0.3, 'sawtooth', 0.05, 80); }
     }
     if (!lit() && !safe) P.dread += dt / 6; else P.dread = Math.max(0, P.dread - dt / 2);
-    if (P.dread >= 1) die(P.oil <= 0 ? 'Your oil ran out. Then your luck did.' : 'You stayed dark too long. The dark noticed first.');
+    if (P.dread >= 1) { P.dread = 0.5; P.inv = 0; hurt(1, P.x - P.dx, P.y - P.dy, P.oil <= 0 ? 'Your oil ran out. Then your luck did.' : 'You stayed dark too long. The dark noticed first.'); }
   }
 
   /* ---------- pale ones ---------- */
@@ -385,6 +472,13 @@
       var f = R.foes[i], ear = f.kind === 'ear', d0 = Math.hypot(P.x - f.x, P.y - f.y);
       var sense = ear ? (P.noise > 0 && d0 < P.noise) : sees(f);
       f.wob += dt * 5; f.think -= dt;
+      if (f.hurt > 0) {
+        f.hurt -= dt;
+        var kx = f.x + f.kx * dt, ky = f.y + f.ky * dt;
+        if (foeOk(Math.floor(kx / T), Math.floor(ky / T), ear)) { f.x = kx; f.y = ky; }
+        f.kx *= Math.pow(0.001, dt); f.ky *= Math.pow(0.001, dt);
+        any = true; continue;
+      }
       if (sense) {
         if (f.st !== 'chase') { if (ear) hush(0.5, 180, 3, 0.2); else beep(95, 0.25, 'sawtooth', 0.04, 140); }
         f.st = 'chase'; f.gx = ptx; f.gy = pty; f.lost = ear ? 3.5 : 3;
@@ -407,7 +501,7 @@
       else continue;
       var d = Math.hypot(gx - f.x, gy - f.y);
       if (d > 0.5) { f.x += (gx - f.x) / d * Math.min(d, sp * dt); f.y += (gy - f.y) / d * Math.min(d, sp * dt); }
-      if (Math.hypot(P.x - f.x, P.y - f.y) < 9) die(ear ? 'It heard you. You were not hard to hear.' : 'It only wanted the light. You were holding it.');
+      if (Math.hypot(P.x - f.x, P.y - f.y) < 10) hurt(ear ? 2 : 1, f.x, f.y, ear ? 'It heard you. You were not hard to hear.' : 'It only wanted the light. You were holding it.');
     }
     hunted = any;
   }
@@ -415,6 +509,7 @@
   /* ---------- update ---------- */
   function update(dt) {
     t += dt;
+    if (mode !== 'play' && hit.atk) hit.act = true;
     if (toast.t > 0) toast.t -= dt;
     if (fade > 0) fade = Math.max(0, fade - dt * 2);
     if (roomTitle > 0) roomTitle -= dt;
@@ -432,8 +527,30 @@
     } else if (mode === 'play') {
       sv.time += dt;
       if (hit.pause) { mode = 'pause'; menuSel = 0; return; }
+      if (shake > 0) shake = Math.max(0, shake - dt * 14);
       updatePlayer(dt);
       if (mode === 'play') updateFoes(dt); else hunted = false;
+    } else if (mode === 'shop') {
+      if (hit.up) { shopSel = (shopSel + SHOP.length) % (SHOP.length + 1); beep(300, 0.03); }
+      if (hit.down) { shopSel = (shopSel + 1) % (SHOP.length + 1); beep(300, 0.03); }
+      if (hit.pause) mode = 'play';
+      if (hit.act) {
+        if (shopSel === SHOP.length) mode = 'play';
+        else {
+          var it = SHOP[shopSel];
+          if (owned(it) >= it.max) { say('You have all of that we sell.'); beep(110, 0.08, 'square', 0.04); }
+          else if (sv.scrip < price(it)) { say('Not enough scrip. The Company does not lend twice.'); beep(110, 0.08, 'square', 0.04); }
+          else {
+            sv.scrip -= price(it);
+            if (it.id === 'tonic') sv.tonics++; else sv.gear[it.id]++;
+            if (it.id === 'coat') sv.hp = Math.min(maxHp(), sv.hp + 2);
+            if (it.id === 'tank') P.oil = oilCap();
+            writeSave(); say(it.name + ' bought. Debt now ' + debt() + '.'); beep(880, 0.08, 'square', 0.05, 1320);
+          }
+        }
+      }
+    } else if (mode === 'char') {
+      if (hit.char || hit.pause || hit.act) mode = 'play';
     } else if (mode === 'dialog') {
       dialog.c += dt * 45;
       if (hit.act) {
@@ -443,7 +560,7 @@
       }
     } else if (mode === 'dead') {
       deadT += dt;
-      if (deadT > 0.8 && hit.act) { mode = 'play'; sv = readSave() || sv; spawn(); loadRoom(sv.room); }
+      if (deadT > 0.8 && hit.act) { mode = 'play'; sv = readSave() || sv; sv.dead = {}; spawn(); loadRoom(sv.room); writeSave(); }
     } else if (mode === 'pause') {
       if (hit.pause) mode = 'play';
       if (hit.up) { menuSel = (menuSel + 2) % 3; beep(300, 0.03); }
@@ -510,6 +627,11 @@
     } else if (ch === 'M') {
       for (var m = 0; m < 5; m++) { var sw = lit() ? Math.sin(t * 3 + m + ty) * 0.8 : (m < 2 ? -5 + m : 4 + m); rect(lit() ? '#d8cfe8' : '#6a6478', x + 1.5 + m * 3 + (lit() ? sw : 0), y, 2, T); if (!lit() && m === 2) break; }
     }
+    else if (ch === 'V') {
+      rect('#2e2a22', x, y, T, T); rect('#6b4a2b', x, y + 9, T, 6); rect('#8a6a43', x, y + 8, T, 2);
+      rect('#d9b38c', x + 5, y + 2, 6, 5); rect('#3d6ea8', x + 4, y + 6, 8, 3); rect('#12141c', x + 6, y + 4, 1, 1); rect('#12141c', x + 9, y + 4, 1, 1);
+      rect('#ffd166', x + 1, y + 10, 3, 3); rect('#c9d3e6', x + 12, y + 10, 3, 3);
+    } else if (ch === 'i') { var ib = Math.sin(t * 4) * 1; rect('#b89868', x + 4, y + 6 + ib, 8, 6); rect('#e9e2cf', x + 5, y + 5 + ib, 6, 2); rect('#ffd166', x + 7, y + 8 + ib, 2, 2); }
     else if (ch === 'X') { rect('#3b3f4d', x, y, T, T); rect('#ffb347', x + 2, y + 2 + ((t * 6 + tx) % 4 | 0) * 3, 12, 2); }
   }
   function drawWorld() {
@@ -521,6 +643,7 @@
     }
     for (i = 0; i < R.foes.length; i++) {
       var f = R.foes[i], w = Math.sin(f.wob) * 1.2;
+      if (f.hurt > 0 && Math.sin(t * 60) > 0) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(f.x, f.y - 1, 6, 8, 0, 0, TAU); ctx.fill(); continue; }
       if (f.kind === 'ear') {
         ctx.fillStyle = '#39424f'; ctx.beginPath(); ctx.ellipse(f.x, f.y, 6, 7 - w * 0.3, 0, 0, TAU); ctx.fill();
         ctx.fillStyle = '#56616f'; ctx.beginPath(); ctx.ellipse(f.x - 7, f.y - 4, 3, 5 + w * 0.5, -0.4, 0, TAU); ctx.fill();
@@ -531,12 +654,17 @@
       ctx.fillStyle = '#d9dee8'; ctx.beginPath(); ctx.ellipse(f.x, f.y - 2, 5 + w * 0.4, 8 - w * 0.4, 0, 0, TAU); ctx.fill();
       rect('#0a0b10', f.x - 3, f.y - 5, 2, 3); rect('#0a0b10', f.x + 1, f.y - 5, 2, 3);
     }
-    if (mode !== 'dead') {
+    if (mode !== 'dead' && !(P.inv > 0 && P.inv < 0.95 && Math.sin(t * 40) > 0.3)) {
       var bob = Math.sin(P.walk) > 0 ? 1 : 0, px = Math.round(P.x), py = Math.round(P.y);
       rect('#3d6ea8', px - 4, py - 3 + bob, 8, 8); rect('#d9b38c', px - 3, py - 7 + bob, 6, 4); rect('#e8c24a', px - 4, py - 9 + bob, 8, 3);
       rect('#1b2433', px - 4, py + 5, 3, 2 - bob); rect('#1b2433', px + 1, py + 5, 3, 1 + bob);
       var lx = px + P.dx * 6 + (P.dy ? 5 : 0), ly = py + P.dy * 4;
       rect('#5b6074', lx - 2, ly - 2, 4, 5); if (lit()) rect('#ffd166', lx - 1, ly - 1, 2, 3);
+      if (P.swing > 0) {
+        var ang = Math.atan2(P.dy, P.dx), k = 1 - P.swing / 0.2;
+        ctx.strokeStyle = '#e9edf5'; ctx.lineWidth = 2; ctx.globalAlpha = 0.9 - k * 0.6;
+        ctx.beginPath(); ctx.arc(px, py, 14, ang - 1.1 + k * 1.2, ang - 0.2 + k * 1.3); ctx.stroke(); ctx.globalAlpha = 1;
+      }
     }
     for (i = 0; i < parts.length; i++) { ctx.globalAlpha = Math.max(0, parts[i].l * 2); rect(parts[i].c, parts[i].x - 1, parts[i].y - 1, 2, 2); }
     ctx.globalAlpha = 1;
@@ -557,7 +685,7 @@
     dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H);
     dctx.fillStyle = 'rgba(3,4,8,.93)'; dctx.fillRect(0, 0, W, HUDY);
     dctx.globalCompositeOperation = 'destination-out';
-    hole(P.x, P.y, lit() ? 58 + P.oil * 0.55 + fl : 20);
+    hole(P.x, P.y, lit() ? 58 + Math.min(100, P.oil) * 0.55 + fl : 20);
     for (i = 0; i < R.braziers.length; i++) hole(R.braziers[i].x, R.braziers[i].y, 54 + fl);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dark, 0, 0); ctx.restore();
     for (i = 0; i < R.foes.length; i++) {
@@ -592,14 +720,15 @@
     }
   }
   function drawHud() {
+    var i, mh = maxHp();
     rect('#07080c', 0, HUDY, W, H - HUDY); rect('#22283a', 0, HUDY, W, 1);
-    text('OIL', 6, HUDY + 3, '#8a8fa3');
-    rect('#22283a', 26, HUDY + 4, 62, 6); rect(P.oil > 25 ? '#ffb347' : '#e63946', 27, HUDY + 5, Math.round(60 * P.oil / 100), 4);
-    text(P.oil <= 0 ? 'OUT' : P.on ? 'LIT' : 'SHUT', 94, HUDY + 3, P.oil > 0 && P.on ? '#ffd166' : '#8a8fa3');
-    text('KEYS ' + sv.keys, 150, HUDY + 3, sv.keys ? '#e8c24a' : '#4a5066');
-    text(sv.pick ? 'PICK' : '', 200, HUDY + 3, '#c9d3e6');
-    if (keys.creep) text('CREEP', 232, HUDY + 3, '#5fd0c5');
-    text(R.name.toUpperCase(), W / 2 + 40, HUDY + 3, '#4a5066', 8, 'center');
+    for (i = 0; i < mh; i++) { rect('#22283a', 5 + i * 7, HUDY + 4, 6, 6); if (i < sv.hp) rect(sv.hp <= 1 ? '#ff6b6b' : '#e63946', 6 + i * 7, HUDY + 5, 4, 4); }
+    var ox = 12 + mh * 7;
+    text('LV' + sv.lvl, ox, HUDY + 3, '#ffd166');
+    rect('#22283a', ox + 24, HUDY + 4, 52, 6); rect(P.oil > 25 ? '#ffb347' : '#e63946', ox + 25, HUDY + 5, Math.round(50 * P.oil / oilCap()), 4);
+    text(P.oil <= 0 ? 'OUT' : P.on ? 'LIT' : 'SHUT', ox + 80, HUDY + 3, P.oil > 0 && P.on ? '#ffd166' : '#8a8fa3');
+    text((sv.keys ? 'KEY ' + sv.keys + '  ' : '') + (sv.tonics ? 'TONIC ' + sv.tonics + '  ' : '') + (keys.creep ? 'CREEP' : ''), ox + 106, HUDY + 3, '#5fd0c5');
+    text('SCRIP ' + sv.scrip, W - 76, HUDY + 3, '#c9d3e6', 8, 'right');
     text(debt() > 0 ? 'DEBT ' + debt() : 'PAID UP', W - 6, HUDY + 3, debt() > 0 ? '#e63946' : '#6fd08c', 8, 'right');
     if (toast.t > 0 && toast.text) {
       ctx.globalAlpha = Math.min(1, toast.t * 2);
@@ -610,6 +739,41 @@
       var chp = WORLD.chapters[R.src.ch || 0];
       ctx.globalAlpha = Math.min(1, card); text('CHAPTER ' + chp.num, W / 2, 34, '#ffb347', 10, 'center'); text(chp.name, W / 2, 48, '#e9edf5', 20, 'center'); ctx.globalAlpha = 1;
     } else if (roomTitle > 0) { ctx.globalAlpha = Math.min(1, roomTitle); text(R.name, W / 2, 20, '#e9edf5', 14, 'center'); ctx.globalAlpha = 1; }
+  }
+  function drawShop() {
+    panel(90, 40, 300, 176);
+    text('COMPANY STORE', 102, 48, '#ffb347', 10); text('SCRIP ' + sv.scrip, 378, 49, '#c9d3e6', 8, 'right');
+    for (var i = 0; i <= SHOP.length; i++) {
+      var y = 68 + i * 16, on = i === shopSel, it = SHOP[i];
+      if (!it) { text((on ? '> ' : '  ') + 'Leave', 102, y + 6, on ? '#ffd166' : '#8a8fa3'); continue; }
+      var full = owned(it) >= it.max;
+      text((on ? '> ' : '  ') + it.name, 102, y, on ? '#ffd166' : '#c9d3e6');
+      text(owned(it) + '/' + it.max, 250, y, '#8a8fa3');
+      text(full ? 'SOLD OUT' : price(it) + ' scrip', 378, y, full ? '#4a5066' : sv.scrip >= price(it) ? '#6fd08c' : '#e63946', 8, 'right');
+    }
+    text(SHOP[shopSel] ? SHOP[shopSel].desc : 'Everything bought goes back on your debt.', 102, 182, '#8a8fa3');
+    text('E buy    Esc leave', 102, 198, '#4a5066');
+  }
+  function drawChar() {
+    panel(60, 24, 360, 214);
+    text('MINER', 72, 32, '#ffb347', 10); text('LEVEL ' + sv.lvl, 408, 33, '#ffd166', 8, 'right');
+    rect('#22283a', 72, 48, 336, 4); rect('#ffd166', 72, 48, Math.round(336 * sv.xp / xpNeed()), 4);
+    text('Experience ' + sv.xp + ' / ' + xpNeed(), 72, 56, '#8a8fa3');
+    var rows = [['Health', sv.hp + ' / ' + maxHp()], ['Damage', dmg() + ' a swing'], ['Lamp', Math.round(P.oil) + ' / ' + oilCap() + ' oil'],
+      ['Pick edge', sv.gear.edge + ' / 3'], ['Stout coat', sv.gear.coat + ' / 3'], ['Oil tank', sv.gear.tank + ' / 2'], ['Felt boots', sv.gear.boots + ' / 2'],
+      ['Tonics', sv.tonics + ' / 3'], ['Slain', (sv.kills.pale || 0) + ' pale, ' + (sv.kills.ear || 0) + ' listeners']];
+    for (var i = 0; i < rows.length; i++) { text(rows[i][0], 72, 74 + i * 11, '#8a8fa3'); text(rows[i][1], 150, 74 + i * 11, '#e9edf5'); }
+    text('WORK ORDERS', 262, 74, '#ffb347');
+    var n = 0;
+    for (var id in WORLD.quests) {
+      var st = sv.quests[id], q = WORLD.quests[id];
+      if (!st) continue;
+      text((st === 'done' ? '[x] ' : questMet(q) ? '[!] ' : '[ ] ') + q.name, 262, 88 + n * 22, st === 'done' ? '#4a5066' : '#e9edf5');
+      text(st === 'done' ? 'Paid.' : questMet(q) ? 'Done. Go and be paid.' : q.hint, 262, 98 + n * 22, '#8a8fa3'); n++;
+    }
+    if (!n) text('None yet. Talk to people.', 262, 88, '#4a5066');
+    text('Debt ' + Math.max(0, debt()) + '    Deaths ' + sv.deaths + '    Time ' + fmtTime(sv.time), 72, 208, '#c9d3e6');
+    text('Tab or Esc to close', 72, 222, '#4a5066');
   }
   function panel(x, y, w, h) { rect('rgba(7,8,12,.94)', x, y, w, h); ctx.strokeStyle = '#454e6b'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); }
   function drawDialog() {
@@ -631,7 +795,7 @@
     text('A descent in three chapters', W / 2, 104, '#c9d3e6', 10, 'center');
     var s = readSave(), has = !!(s && s.started);
     menu(has ? ['Continue', 'New descent'] : ['Begin descent'], 140);
-    text('Move: WASD or arrows   Use: E   Lamp shutter: F   Creep: Shift   Reset room: R   Sound: M   Pause: Esc', W / 2, 228, '#4a5066', 8, 'center');
+    text('Move: WASD/arrows  Attack: Space  Use: E  Lamp: F  Creep: Shift  Tonic: Q  Character: Tab  Pause: Esc', W / 2, 228, '#4a5066', 8, 'center');
     text('You owe the Company ' + WORLD.debt + '. It is all downhill from here.', W / 2, 244, '#4a5066', 8, 'center');
   }
   function fmtTime(s) { return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); }
@@ -639,8 +803,12 @@
     ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false;
     if (mode === 'title') { drawTitle(); return; }
     rect('#000', 0, 0, W, H);
-    drawWorld(); drawDark(); drawHud();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    drawWorld(); drawDark();
+    ctx.setTransform(S, 0, 0, S, 0, 0); drawHud();
     if (mode === 'dialog') drawDialog();
+    if (mode === 'shop') drawShop();
+    if (mode === 'char') drawChar();
     if (fade > 0) { ctx.globalAlpha = fade; rect('#000', 0, 0, W, HUDY); ctx.globalAlpha = 1; }
     if (mode === 'dead') {
       ctx.globalAlpha = Math.min(0.88, deadT * 1.5); rect('#12030a', 0, 0, W, H); ctx.globalAlpha = 1;
@@ -658,7 +826,7 @@
       text('THE LIFT TAKES YOU DOWN', W / 2, 56, '#ffd166', 20, 'center');
       text('Chapter ' + che.num.charAt(0) + che.num.slice(1).toLowerCase() + ' complete: ' + che.name, W / 2, 92, '#e9edf5', 10, 'center');
       text('Debt remaining   ' + Math.max(0, debt()), W / 2, 120, '#e63946', 10, 'center');
-      text('Deaths   ' + sv.deaths + '      Scrip   ' + sv.scrip + ' of ' + SCRIP_TOTAL + '      Time   ' + fmtTime(sv.time), W / 2, 138, '#c9d3e6', 8, 'center');
+      text('Deaths   ' + sv.deaths + '      Level   ' + sv.lvl + '      Scrip   ' + sv.scrip + '      Time   ' + fmtTime(sv.time), W / 2, 138, '#c9d3e6', 8, 'center');
       text(debt() >= WORLD.debt ? 'You owe more than when you started. The Company thanks you.' : 'Balance carried below with you.', W / 2, 162, '#8a8fa3', 8, 'center');
       text('Press E to ride the lift down', W / 2, 200, '#ffd166', 8, 'center');
     }
@@ -670,8 +838,8 @@
         ? ['Your name is on the last page, and the sum beside it is nothing.', 'The Auditor stamps it without looking up.', 'The lift goes up for the first time in years. You are on it.']
         : ['Your name is on the last page, and the sum beside it is not nothing.', 'You tear the page out and feed it to the lamp. It burns well.', 'The Company will write another. Not tonight.'];
       for (var li = 0; li < lines.length; li++) text(lines[li], W / 2, 92 + li * 14, '#e9edf5', 8, 'center');
-      text('Deaths   ' + sv.deaths + '      Scrip   ' + sv.scrip + ' of ' + SCRIP_TOTAL + '      Time   ' + fmtTime(sv.time), W / 2, 156, '#c9d3e6', 8, 'center');
-      text(paid ? 'There was enough scrip down there after all.' : 'There was enough scrip down there to pay it. You missed ' + (SCRIP_TOTAL - sv.scrip) + '.', W / 2, 172, '#8a8fa3', 8, 'center');
+      text('Deaths   ' + sv.deaths + '      Level   ' + sv.lvl + '      Scrip   ' + sv.scrip + '      Time   ' + fmtTime(sv.time), W / 2, 156, '#c9d3e6', 8, 'center');
+      text(paid ? 'There was enough scrip down there after all.' : 'There was enough scrip down there to pay it. You found ' + sv.found + ' of ' + SCRIP_TOTAL + ' and spent the rest.', W / 2, 172, '#8a8fa3', 8, 'center');
       text('LANTERN DEBT', W / 2, 206, '#ffd166', 14, 'center');
       if (card > 2) text('Press E', W / 2, 232, '#4a5066', 8, 'center');
       ctx.globalAlpha = 1;
@@ -688,7 +856,7 @@
     requestAnimationFrame(frame);
   }
   window.LD = { P: P, keys: keys, hit: function (k) { hit[k] = true; }, step: function (n) { for (var i = 0; i < n; i++) { update(STEP); hit = {}; } draw(); },
-    state: function () { return { mode: mode, room: R && R.key, x: P.x, y: P.y, oil: P.oil, dread: P.dread, debt: debt(), sv: sv, crates: R && R.crates.map(function (c) { return [c.tx, c.ty]; }), foes: R && R.foes.map(function (f) { return [Math.round(f.x), Math.round(f.y), f.st]; }), toast: toast.text, dead: deadMsg, noise: P.noise, on: P.on, hunted: hunted, muted: muted, audio: !!ac }; },
+    state: function () { return { mode: mode, room: R && R.key, x: P.x, y: P.y, oil: P.oil, dread: P.dread, debt: debt(), sv: sv, crates: R && R.crates.map(function (c) { return [c.tx, c.ty]; }), foes: R && R.foes.map(function (f) { return [Math.round(f.x), Math.round(f.y), f.st]; }), toast: toast.text, dead: deadMsg, hp: sv.hp, lvl: sv.lvl, xp: sv.xp, noise: P.noise, on: P.on, hunted: hunted, muted: muted, audio: !!ac }; },
     warp: function (key, tx, ty) { loadRoom(key); P.x = tx * T + 8; P.y = ty * T + 8; entry.x = P.x; entry.y = P.y; }, tile: function (x, y) { return tile(x, y); }, blocked: function (x, y) { return blocked(x, y); }, room: function () { return R; } };
   requestAnimationFrame(frame);
 })();
