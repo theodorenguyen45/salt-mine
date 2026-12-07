@@ -1,6 +1,6 @@
 # Salt Brawl
 
-A room-based arena game on one screen. Players join a room, hunt monsters for upgrades, then fight each other; the last one standing wins.
+A room-based arena game on one screen. Players pick a class (Bruiser, Blade, Ranger or Warden), join a room, hunt monsters for upgrades, then fight each other; the last one standing wins. Attacks hit whatever is within reach; each class has its own attack shape and one skill. It plays with keyboard and mouse or with touch.
 
 - `client/` is the page players open. It is copied to `docs/brawl/` by `node build.js`.
 - `server/` is a Cloudflare Worker. Each room is one Durable Object that runs the match; profiles, skins and purchases live in D1.

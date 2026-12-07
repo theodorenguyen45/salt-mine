@@ -4,9 +4,9 @@ import { MAPS, buildMap, TILE, COLS, ROWS, W, H } from './maps.js';
 
 const TICK = 50, MAX_PLAYERS = 8, FILL_TO = 4;
 const PUBLIC_ROOMS = ['Quarry', 'Furnace', 'Brine Pit', 'Lamp Room', 'The Cage', 'Deep End'];
-const UPS = ['pow', 'rapid', 'haste', 'vigor', 'multi'];
-const UP_MAX = { pow: 6, rapid: 5, haste: 5, vigor: 5, multi: 2 };
-const UP_BAG = ['pow', 'pow', 'pow', 'rapid', 'rapid', 'rapid', 'haste', 'haste', 'vigor', 'vigor', 'vigor', 'multi'];
+const UPS = ['pow', 'rapid', 'haste', 'vigor', 'reach'];
+const UP_MAX = { pow: 6, rapid: 5, haste: 5, vigor: 5, reach: 3 };
+const UP_BAG = ['pow', 'pow', 'pow', 'rapid', 'rapid', 'rapid', 'haste', 'haste', 'vigor', 'vigor', 'vigor', 'reach', 'reach'];
 const BOTS = ['Mara', 'Odd', 'Pell', 'Rook', 'Tam', 'Vix', 'Sable'];
 const COLORS = 8;
 const MOB = [{ hp: 30, sp: 78, dmg: 12, r: 12, drops: 1 }, { hp: 95, sp: 48, dmg: 22, r: 17, drops: 2 }];
@@ -54,10 +54,19 @@ const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, header
 const cleanName = s => String(s || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 12) || 'Miner';
 const cleanRoom = s => String(s || '').replace(/[^A-Za-z0-9 _-]/g, '').slice(0, 24) || PUBLIC_ROOMS[0];
 
-const speed = p => 150 + 12 * p.ups.haste;
-const cooldown = p => 420 * Math.pow(0.86, p.ups.rapid);
-const dmg = p => 10 + 4 * p.ups.pow;
-const maxHp = p => 100 + 25 * p.ups.vigor;
+/* Classes. Every attack hits whatever is inside its reach and arc; nothing is fired.
+   Bruiser: wide swing; skill Slam hits all around and braces. Blade: fast cuts; skill Blink jumps and slashes.
+   Ranger: long narrow thrust; skill Volley is a long cone. Warden: pulse all around; skill Shield blocks and heals. */
+const CLS = [{ n: 'Bruiser', hp: 130, sp: 145, dmg: 16, cd: 480, range: 58, arc: 1.9, skcd: 8000 },
+  { n: 'Blade', hp: 85, sp: 172, dmg: 13, cd: 300, range: 50, arc: 1.3, skcd: 5000 },
+  { n: 'Ranger', hp: 90, sp: 150, dmg: 12, cd: 520, range: 150, arc: 0.3, skcd: 7000 },
+  { n: 'Warden', hp: 115, sp: 150, dmg: 10, cd: 520, range: 64, arc: 6.3, skcd: 9000 }];
+const TAU = Math.PI * 2;
+const speed = p => CLS[p.cls].sp + 12 * p.ups.haste;
+const cooldown = p => CLS[p.cls].cd * Math.pow(0.86, p.ups.rapid);
+const dmg = p => Math.round(CLS[p.cls].dmg * (1 + 0.3 * p.ups.pow));
+const maxHp = p => CLS[p.cls].hp + 25 * p.ups.vigor;
+const reach = p => CLS[p.cls].range * (1 + 0.12 * p.ups.reach);
 
 export default {
   async fetch(req, env) {
@@ -112,7 +121,7 @@ export class Room {
     this.state = state; this.env = env;
     this.players = new Map(); this.nextId = 1; this.name = ''; this.mapIndex = Math.floor(Math.random() * MAPS.length); this.map = buildMap(this.mapIndex);
     this.phase = 'lobby'; this.tEnd = 0; this.tStart = 0; this.timer = null;
-    this.mobs = []; this.shots = []; this.drops = []; this.events = []; this.order = []; this.eid = 1; this.spawnAt = 0; this.dirty = false; this.cfg = null;
+    this.mobs = []; this.drops = []; this.events = []; this.order = []; this.eid = 1; this.spawnAt = 0; this.dirty = false; this.cfg = null;
   }
 
   /* ----- helpers ----- */
@@ -130,7 +139,7 @@ export class Room {
   all() { return [...this.players.values()]; }
   send(p, m) { if (p.ws) { try { p.ws.send(JSON.stringify(m)); } catch (e) { /* closing */ } } }
   cast(m) { const s = JSON.stringify(m); for (const p of this.players.values()) if (p.ws) { try { p.ws.send(s); } catch (e) { /* closing */ } } }
-  roster() { return { t: 'ro', list: this.all().map(p => ({ id: p.id, n: p.name, c: p.color, b: p.bot ? 1 : 0, s: p.skin, u: p.ups, tr: p.prof ? p.prof.trophies : 0 })) }; }
+  roster() { return { t: 'ro', list: this.all().map(p => ({ id: p.id, n: p.name, c: p.color, b: p.bot ? 1 : 0, s: p.skin, k: p.cls, u: p.ups, tr: p.prof ? p.prof.trophies : 0 })) }; }
   mapMsg() { return { name: this.map.name, rows: this.map.rows, w: W, h: H, tile: TILE }; }
   place(p, i) { const s = this.map.spawns[i % this.map.spawns.length]; p.x = s.x; p.y = s.y; if (p.ws) this.send(p, { t: 'tp', x: p.x, y: p.y }); }
 
@@ -146,8 +155,8 @@ export class Room {
   }
 
   newPlayer(o) {
-    return Object.assign({ id: this.nextId++, ws: null, token: '', bot: false, name: 'Miner', color: 0, skin: 0, prof: null, x: 0, y: 0, aim: 0, fire: false,
-      hp: 100, alive: 1, ups: { pow: 0, rapid: 0, haste: 0, vigor: 0, multi: 0 }, cdAt: 0, dashAt: 0, dashUntil: 0, inv: 0, respawnAt: 0, kills: 0, moveAt: Date.now(), strafe: 1, strafeAt: 0 }, o);
+    return Object.assign({ id: this.nextId++, ws: null, token: '', bot: false, name: 'Miner', color: 0, skin: 0, cls: 0, skAt: 0, guardUntil: 0, guard: 1, prof: null, x: 0, y: 0, aim: 0, fire: false,
+      hp: 100, alive: 1, ups: { pow: 0, rapid: 0, haste: 0, vigor: 0, reach: 0 }, cdAt: 0, dashAt: 0, dashUntil: 0, inv: 0, respawnAt: 0, kills: 0, moveAt: Date.now(), strafe: 1, strafeAt: 0 }, o);
   }
 
   /* ----- connections ----- */
@@ -167,8 +176,8 @@ export class Room {
     const used = new Set(this.all().map(q => q.color));
     let color = Math.max(0, Math.min(COLORS - 1, +url.searchParams.get('color') || 0));
     for (let i = 0; i < COLORS && used.has(color); i++) color = (color + 1) % COLORS;
-    const p = this.newPlayer({ ws, token, name: prof.name, prof, color, skin: prof.skin, alive: this.phase === 'lobby' || this.phase === 'result' ? 1 : 2 });
-    this.players.set(p.id, p);
+    const p = this.newPlayer({ ws, token, name: prof.name, prof, color, skin: prof.skin, cls: Math.max(0, Math.min(CLS.length - 1, Math.floor(+url.searchParams.get('class')) || 0)), alive: this.phase === 'lobby' || this.phase === 'result' ? 1 : 2 });
+    p.hp = maxHp(p); this.players.set(p.id, p);
     const s = this.map.spawns[(p.id - 1) % this.map.spawns.length]; p.x = s.x; p.y = s.y;
     this.send(p, { t: 'hi', id: p.id, room: this.name, map: this.mapMsg(), phase: this.phase, left: Math.max(0, this.tEnd - Date.now()), x: p.x, y: p.y, you: prof, caps: UP_MAX });
     this.cast(this.roster());
@@ -184,7 +193,7 @@ export class Room {
     if (this.phase === 'brawl' && p.alive === 1) this.order.push(p);
     if (!this.humans().length) {
       for (const q of this.all()) this.players.delete(q.id);
-      this.phase = 'lobby'; this.mobs = []; this.shots = []; this.drops = [];
+      this.phase = 'lobby'; this.mobs = []; this.drops = [];
       if (this.timer) { clearInterval(this.timer); this.timer = null; }
       return;
     }
@@ -198,9 +207,9 @@ export class Room {
       const x = +m.x, y = +m.y, a = +m.a;
       if (isFinite(a)) p.aim = a;
       p.fire = !!m.f;
-      if (m.d && now >= p.dashAt) { p.dashAt = now + 2500; p.dashUntil = now + 260; }
+      if (m.d) this.skill(p, now);
       if (p.alive !== 1 || !isFinite(x) || !isFinite(y)) return;
-      const el = Math.min(1, (now - p.moveAt) / 1000), lim = (speed(p) * 1.2 + (now < p.dashUntil + 150 ? 480 : 0)) * el + 34;
+      const el = Math.min(1, (now - p.moveAt) / 1000), lim = speed(p) * 1.2 * el + 34;
       p.moveAt = now;
       if (Math.hypot(x - p.x, y - p.y) > lim || !this.free(x, y, 10)) { this.send(p, { t: 'tp', x: p.x, y: p.y }); return; }
       p.x = x; p.y = y;
@@ -216,15 +225,15 @@ export class Room {
     while (this.players.size < FILL_TO) {
       let c = 0; while (used.has(c)) c++;
       used.add(c);
-      const b = this.newPlayer({ bot: true, name: names.pop(), color: c % COLORS, skin: Math.random() < 0.5 ? 1 + Math.floor(Math.random() * (SKINS.length - 1)) : 0 });
+      const b = this.newPlayer({ bot: true, name: names.pop(), color: c % COLORS, cls: Math.floor(Math.random() * CLS.length), skin: Math.random() < 0.5 ? 1 + Math.floor(Math.random() * (SKINS.length - 1)) : 0 });
       this.players.set(b.id, b);
     }
-    this.all().forEach((p, i) => { p.ups = { pow: 0, rapid: 0, haste: 0, vigor: 0, multi: 0 }; p.hp = 100; p.alive = 1; p.kills = 0; p.inv = 0; this.place(p, i); });
-    this.mobs = []; this.shots = []; this.drops = []; this.order = []; this.spawnAt = Date.now() + 800;
+    this.all().forEach((p, i) => { p.ups = { pow: 0, rapid: 0, haste: 0, vigor: 0, reach: 0 }; p.hp = maxHp(p); p.alive = 1; p.kills = 0; p.inv = 0; p.skAt = 0; p.guardUntil = 0; this.place(p, i); });
+    this.mobs = []; this.drops = []; this.order = []; this.spawnAt = Date.now() + 800;
     this.cast(this.roster()); this.setPhase('hunt', this.cfg.hunt);
   }
   toReady() {
-    this.mobs = []; this.shots = [];
+    this.mobs = [];
     this.all().forEach((p, i) => { if (p.alive !== 2) { p.alive = 1; p.hp = maxHp(p); p.inv = Date.now() + this.cfg.ready + 600; this.place(p, i); } });
     this.setPhase('ready', this.cfg.ready);
   }
@@ -238,24 +247,25 @@ export class Room {
         this.state.waitUntil(this.saveProfile(p, tr, i === 0 ? 1 : 0, coins));
         this.send(p, { t: 'you', you: p.prof });
       }
-      return { id: p.id, n: p.name, c: p.color, b: p.bot ? 1 : 0, s: p.skin, place: i + 1, kills: p.kills, tr, coins };
+      return { id: p.id, n: p.name, c: p.color, b: p.bot ? 1 : 0, s: p.skin, k: p.cls, place: i + 1, kills: p.kills, tr, coins };
     });
-    this.shots = [];
+   
     this.cast({ t: 'res', list });
     this.setPhase('result', this.cfg.result);
   }
   toLobby() {
     for (const p of this.all()) if (p.bot) this.players.delete(p.id);
     this.mapIndex = (this.mapIndex + 1) % MAPS.length; this.map = buildMap(this.mapIndex);
-    this.mobs = []; this.shots = []; this.drops = []; this.order = [];
+    this.mobs = []; this.drops = []; this.order = [];
     this.cast({ t: 'map', map: this.mapMsg() });
-    this.all().forEach((p, i) => { p.ups = { pow: 0, rapid: 0, haste: 0, vigor: 0, multi: 0 }; p.hp = 100; p.alive = 1; p.kills = 0; this.place(p, i); });
+    this.all().forEach((p, i) => { p.ups = { pow: 0, rapid: 0, haste: 0, vigor: 0, reach: 0 }; p.hp = maxHp(p); p.alive = 1; p.kills = 0; this.place(p, i); });
     this.cast(this.roster()); this.setPhase('lobby', 0);
   }
 
   /* ----- combat ----- */
   hurt(p, n, by, now) {
     if (p.alive !== 1 || now < p.inv) return;
+    if (now < p.guardUntil) n *= p.guard;
     p.hp -= n;
     this.events.push({ k: 'hit', x: Math.round(p.x), y: Math.round(p.y), n: Math.round(n), id: p.id });
     if (p.hp > 0) return;
@@ -270,28 +280,63 @@ export class Room {
       if (by && by !== p) by.kills++;
     }
   }
-  shoot(p, now) {
-    p.cdAt = now + cooldown(p);
-    const n = 1 + p.ups.multi;
-    for (let i = 0; i < n; i++) {
-      const a = p.aim + (i - (n - 1) / 2) * 0.17;
-      this.shots.push({ id: this.eid++, o: p.id, x: p.x + Math.cos(a) * 16, y: p.y + Math.sin(a) * 16, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, dmg: dmg(p), till: now + 800 });
+  /* Hit everything within range of p and inside the arc centred on angle a. */
+  strike(p, a, range, arc, amount, now) {
+    const ok = (x, y, r) => {
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d > range + r) return false;
+      if (d > 16 && arc < 6) { let da = (Math.atan2(y - p.y, x - p.x) - a) % TAU; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (Math.abs(da) > arc / 2) return false; }
+      return this.los(p.x, p.y, x, y);
+    };
+    if (this.phase === 'hunt') {
+      for (let j = this.mobs.length - 1; j >= 0; j--) {
+        const m = this.mobs[j];
+        if (!ok(m.x, m.y, MOB[m.k].r)) continue;
+        m.hp -= amount;
+        this.events.push({ k: 'hit', x: Math.round(m.x), y: Math.round(m.y), n: Math.round(amount), o: p.id });
+        if (m.hp <= 0) {
+          this.mobs.splice(j, 1); this.events.push({ k: 'pop', x: Math.round(m.x), y: Math.round(m.y), m: m.k });
+          for (let d = 0; d < MOB[m.k].drops; d++) this.drops.push({ id: this.eid++, k: UP_BAG[Math.floor(Math.random() * UP_BAG.length)], x: m.x + (d ? 18 : 0), y: m.y + (d ? 10 : 0), till: now + 20000 });
+        }
+      }
+    } else if (this.phase === 'brawl') {
+      for (const q of this.all()) if (q !== p && q.alive === 1 && ok(q.x, q.y, 12)) this.hurt(q, amount, p, now);
     }
   }
+  attack(p, now) {
+    p.cdAt = now + cooldown(p);
+    const c = CLS[p.cls], r = reach(p);
+    this.strike(p, p.aim, r, c.arc, dmg(p), now);
+    this.events.push({ k: 'sw', id: p.id, a: Math.round(p.aim * 100), r: Math.round(r), w: Math.round(c.arc * 100) });
+  }
+  skill(p, now) {
+    if (p.alive !== 1 || now < p.skAt || this.phase === 'ready' || this.phase === 'result') return;
+    p.skAt = now + CLS[p.cls].skcd;
+    const ev = { k: 'sk', id: p.id, c: p.cls, fx: Math.round(p.x), fy: Math.round(p.y), a: Math.round(p.aim * 100), r: 0 }, mult = 1 + 0.12 * p.ups.reach;
+    if (p.cls === 0) { ev.r = Math.round(105 * mult); this.strike(p, 0, ev.r, 7, dmg(p) * 1.7, now); p.guardUntil = now + 2000; p.guard = 0.6; }
+    else if (p.cls === 1) {
+      const dx = Math.cos(p.aim), dy = Math.sin(p.aim);
+      for (let d = 0; d < 150 && this.free(p.x + dx * 6, p.y + dy * 6, 10); d += 6) { p.x += dx * 6; p.y += dy * 6; }
+      p.moveAt = now; if (p.ws) this.send(p, { t: 'tp', x: p.x, y: p.y });
+      ev.r = Math.round(62 * mult); this.strike(p, 0, ev.r, 7, dmg(p) * 1.8, now);
+    } else if (p.cls === 2) { ev.r = Math.round(reach(p) * 1.35); this.strike(p, p.aim, ev.r, 0.9, dmg(p) * 2, now); }
+    else { p.guardUntil = now + 2500; p.guard = 0.3; p.hp = Math.min(maxHp(p), p.hp + 30); }
+    ev.x = Math.round(p.x); ev.y = Math.round(p.y);
+    this.events.push(ev);
+  }
   botThink(b, dt, now) {
-    let tgt = null, best = 1e9, keep = 150, goal = null;
+    let tgt = null, best = 1e9, goal = null; const rng = reach(b), keep = rng * 0.7;
     if (this.phase === 'hunt') {
       for (const d of this.drops) { const dd = Math.hypot(d.x - b.x, d.y - b.y); if (dd < 220 && UP_MAX[d.k] > b.ups[d.k] && dd < best) { best = dd; goal = d; } }
       best = 1e9;
       for (const m of this.mobs) { const dd = Math.hypot(m.x - b.x, m.y - b.y); if (dd < best) { best = dd; tgt = m; } }
     } else if (this.phase === 'brawl') {
       for (const q of this.players.values()) { if (q === b || q.alive !== 1) continue; const dd = Math.hypot(q.x - b.x, q.y - b.y); if (dd < best) { best = dd; tgt = q; } }
-      keep = 180;
     }
     let vx = 0, vy = 0;
     if (goal) { vx = goal.x - b.x; vy = goal.y - b.y; }
     else if (tgt) {
-      const dx = tgt.x - b.x, dy = tgt.y - b.y, d = best || 1, dir = d > keep + 30 ? 1 : d < keep - 30 ? -1 : 0;
+      const dx = tgt.x - b.x, dy = tgt.y - b.y, d = best || 1, dir = d > keep + 10 ? 1 : d < keep - 25 ? -1 : 0;
       if (now > b.strafeAt) { b.strafeAt = now + 700 + Math.random() * 900; b.strafe = Math.random() < 0.5 ? -1 : 1; }
       vx = dx / d * dir + -dy / d * b.strafe * 0.8; vy = dy / d * dir + dx / d * b.strafe * 0.8;
     }
@@ -306,7 +351,11 @@ export class Room {
       if (this.free(b.x, ny, 10)) b.y = ny; else b.strafe = -b.strafe;
     }
     b.fire = false;
-    if (tgt && best < 330 && this.los(b.x, b.y, tgt.x, tgt.y)) { b.aim = Math.atan2(tgt.y - b.y, tgt.x - b.x) + (Math.random() - 0.5) * 0.26; b.fire = true; }
+    if (tgt && this.los(b.x, b.y, tgt.x, tgt.y)) {
+      b.aim = Math.atan2(tgt.y - b.y, tgt.x - b.x) + (Math.random() - 0.5) * 0.16;
+      b.fire = best < rng + 14;
+      if (now >= b.skAt && (b.cls === 0 ? best < 95 : b.cls === 1 ? best < 190 && best > 60 : b.cls === 2 ? best < rng * 1.3 : b.hp < maxHp(b) * 0.6)) this.skill(b, now);
+    }
   }
   ring(now) {
     const c = this.cfg, t = now - this.tStart;
@@ -323,7 +372,7 @@ export class Room {
     for (const p of list) {
       if (p.bot && p.alive === 1) this.botThink(p, dt, now);
       if (this.phase === 'hunt' && p.alive === 0 && now >= p.respawnAt) { p.alive = 1; p.hp = maxHp(p); p.inv = now + 1500; this.place(p, Math.floor(Math.random() * 8)); }
-      if (p.alive === 1 && p.fire && now >= p.cdAt && this.phase !== 'ready' && this.phase !== 'result') this.shoot(p, now);
+      if (p.alive === 1 && p.fire && now >= p.cdAt && this.phase !== 'ready' && this.phase !== 'result') this.attack(p, now);
     }
 
     if (this.phase === 'hunt') {
@@ -346,35 +395,6 @@ export class Room {
         }
         if (best < def.r + 14 && now >= m.cd) { m.cd = now + 800; this.hurt(tgt, def.dmg, null, now); }
       }
-    }
-
-    // shots
-    for (let i = this.shots.length - 1; i >= 0; i--) {
-      const s = this.shots[i]; let gone = now >= s.till;
-      for (let step = 0; step < 2 && !gone; step++) {
-        s.x += s.vx * dt / 2; s.y += s.vy * dt / 2;
-        if (this.solid(s.x, s.y)) { gone = true; this.events.push({ k: 'puff', x: Math.round(s.x), y: Math.round(s.y), o: s.o }); break; }
-        if (this.phase === 'hunt') {
-          for (let j = this.mobs.length - 1; j >= 0; j--) {
-            const m = this.mobs[j];
-            if (Math.hypot(m.x - s.x, m.y - s.y) > MOB[m.k].r + 5) continue;
-            m.hp -= s.dmg; gone = true;
-            this.events.push({ k: 'hit', x: Math.round(m.x), y: Math.round(m.y), n: s.dmg, o: s.o });
-            if (m.hp <= 0) {
-              this.mobs.splice(j, 1); this.events.push({ k: 'pop', x: Math.round(m.x), y: Math.round(m.y), m: m.k });
-              for (let d = 0; d < MOB[m.k].drops; d++) this.drops.push({ id: this.eid++, k: UP_BAG[Math.floor(Math.random() * UP_BAG.length)], x: m.x + (d ? 18 : 0), y: m.y + (d ? 10 : 0), till: now + 20000 });
-            }
-            break;
-          }
-        } else if (this.phase === 'brawl') {
-          const owner = this.players.get(s.o);
-          for (const p of list) {
-            if (p.id === s.o || p.alive !== 1 || Math.hypot(p.x - s.x, p.y - s.y) > 15) continue;
-            this.hurt(p, s.dmg, owner, now); gone = true; break;
-          }
-        }
-      }
-      if (gone) this.shots.splice(i, 1);
     }
 
     // pickups
@@ -405,7 +425,6 @@ export class Room {
     const snap = { t: 's', l: this.tEnd ? Math.max(0, this.tEnd - now) : 0, r: Math.round(ring),
       p: this.all().map(p => [p.id, Math.round(p.x), Math.round(p.y), Math.round(p.aim * 100), Math.max(0, Math.ceil(p.hp)), maxHp(p), p.alive, p.kills]),
       m: this.mobs.map(m => [m.id, m.k, Math.round(m.x), Math.round(m.y), Math.max(0, Math.ceil(m.hp))]),
-      b: this.shots.map(s => [s.id, Math.round(s.x), Math.round(s.y), s.o]),
       d: this.drops.map(d => [d.id, UPS.indexOf(d.k), Math.round(d.x), Math.round(d.y)]) };
     if (this.events.length) { snap.e = this.events; this.events = []; }
     this.cast(snap);

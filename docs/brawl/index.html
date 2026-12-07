@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Salt Brawl</title>
 <meta name="description" content="Join a room, hunt monsters for upgrades, then fight the other players. Last one standing wins.">
 <meta name="theme-color" content="#0b0f1a">
@@ -35,6 +35,15 @@ input.field:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(124,92,255,.25
 .swatches{display:flex;gap:8px;margin:12px 0 16px}
 .swatches button{width:30px;height:30px;border-radius:50%;border:3px solid transparent;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
 .swatches button.on{border-color:#fff;transform:scale(1.12)}
+.classes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 16px}
+@media(max-width:560px){.classes{grid-template-columns:repeat(2,1fr)}}
+.cls{padding:8px 8px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:grid;gap:3px;justify-items:center;text-align:center;transition:transform .12s,border-color .12s}
+.cls:hover{transform:translateY(-2px)}
+.cls.on{border-color:var(--b);background:linear-gradient(160deg,rgba(124,92,255,.25),rgba(34,211,238,.12));box-shadow:0 0 0 2px rgba(34,211,238,.25)}
+.cls canvas{width:66px;height:75px}
+.cls b{font-size:15px;font-weight:800}
+.cls span{font-size:12px;color:var(--dim)}
+.cls em{font-style:normal;font-size:11px;color:var(--warm);margin-top:2px}
 .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:12px}
 .skin{padding:8px 8px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);display:grid;gap:6px;justify-items:center;text-align:center}
 .skin.prem{background:linear-gradient(160deg,rgba(124,92,255,.2),rgba(34,211,238,.08))}
@@ -106,6 +115,33 @@ canvas{display:block;cursor:crosshair}
 #result small{color:var(--dim)}
 #toast{left:50%;top:70px;transform:translateX(-50%);padding:8px 14px;font-weight:700;font-size:13px;opacity:0;transition:opacity .2s}
 #toast.show{opacity:1}
+
+/* touch */
+#game{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.stick{position:absolute;display:none;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.22);pointer-events:none}
+.stick b{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));opacity:.85}
+#atkbtn,#skbtn{display:none;position:absolute;border-radius:50%;color:var(--text);font-weight:800;letter-spacing:.06em;-webkit-tap-highlight-color:transparent}
+#atkbtn{right:max(22px,env(safe-area-inset-right));bottom:26px;width:92px;height:92px;font-size:13px;background:rgba(255,93,108,.25);border:2px solid var(--bad)}
+#skbtn{right:max(124px,calc(env(safe-area-inset-right) + 102px));bottom:86px;width:66px;height:66px;font-size:11px;background:rgba(34,211,238,.2);border:2px solid var(--b)}
+#atkbtn:active,#skbtn:active{filter:brightness(1.5)}
+#rotate{display:none;position:absolute;inset:0;z-index:5;background:rgba(11,15,26,.94);align-items:center;justify-content:center;text-align:center;padding:30px;font-weight:800;font-size:20px}
+.touchonly{display:none}
+body.touch #atkbtn,body.touch #skbtn{display:block}
+body.touch canvas{cursor:none}
+@media(pointer:coarse){.touchonly{display:block}.keysonly{display:none}}
+@media(pointer:coarse) and (orientation:portrait){#rotate{display:flex}}
+@media(max-height:520px),(max-width:700px){
+  #top{left:8px;top:6px}#top .tag{display:none}
+  #phase{top:6px;padding:5px 12px;font-size:13px;gap:8px}
+  #board{right:8px;top:6px;width:132px;padding:4px;background:rgba(22,28,45,.5)}
+  #board .p{padding:2px 5px;font-size:11px;gap:5px}#board .hp{height:3px}#board small{font-size:10px}
+  #chips{bottom:6px;padding:5px 7px;gap:4px}
+  .chip{padding:4px 6px;font-size:0;gap:3px}.chip em{font-size:12px}
+  #dash{width:44px}
+  #lobbybar{bottom:52px;padding:8px 10px}#lobbybar span{display:none}
+  #banner h2{font-size:44px}#banner p{font-size:13px}
+  #chips{left:44%}
+}
 </style>
 </head>
 <body>
@@ -123,6 +159,8 @@ canvas{display:block;cursor:crosshair}
         <div class="label">Your miner</div>
         <div class="row" style="margin-top:10px"><input class="field" id="name" maxlength="12" placeholder="Name" autocomplete="off"></div>
         <div class="swatches" id="swatches"></div>
+        <div class="label">Class</div>
+        <div class="classes" id="classes"></div>
         <div class="row">
           <button class="btn" id="quick">Quick play</button>
           <button class="btn ghost" id="private">Private room</button>
@@ -154,9 +192,12 @@ canvas{display:block;cursor:crosshair}
       <div class="panel box" style="margin-top:18px">
         <div class="label">Controls</div>
         <div class="keys">
-          <div><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move</div>
-          <div><kbd>Mouse</kbd> aim, hold click to shoot</div>
-          <div><kbd>Space</kbd> dash</div>
+          <div class="keysonly"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move</div>
+          <div class="keysonly"><kbd>Mouse</kbd> aim, hold click to attack what is in reach</div>
+          <div class="keysonly"><kbd>Space</kbd> or right click: class skill</div>
+          <div class="touchonly"><kbd>Left thumb</kbd> drag to move</div>
+          <div class="touchonly"><kbd>Attack</kbd> hold: hits the nearest enemy in reach</div>
+          <div class="touchonly"><kbd>Skill</kbd> your class skill</div>
         </div>
       </div>
     </div>
@@ -173,6 +214,10 @@ canvas{display:block;cursor:crosshair}
   <div class="hud panel" id="lobbybar"><button class="btn" id="start">Start match</button><button class="btn ghost small" id="copy">Copy invite link</button><span id="lobbyhint"></span></div>
   <div class="hud panel" id="result"></div>
   <div class="hud panel" id="toast"></div>
+  <div class="stick" id="stickL"><b></b></div>
+  <button id="atkbtn">ATTACK</button>
+  <button id="skbtn">SKILL</button>
+  <div id="rotate">Turn your phone sideways to play.</div>
 </div>
 <script src="config.js"></script>
 <script src="client.js"></script>
