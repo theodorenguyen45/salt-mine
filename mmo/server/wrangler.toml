@@ -1,0 +1,16 @@
+name = "lantern-debt-online"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[[durable_objects.bindings]]
+name = "ZONE"
+class_name = "Zone"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Zone"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lantern-debt-online"
+database_id = "ca193b6f-0eb6-4b71-b29e-a266bb7eee99"

@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS chars (
+  token TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  data TEXT NOT NULL,
+  ts INTEGER NOT NULL
+);

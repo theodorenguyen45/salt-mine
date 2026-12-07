@@ -105,13 +105,20 @@ const cards = games.map(g => `    <a class="card" href="${g.id}/" style="--c:${g
       <span class="name">${esc(g.name)}</span>
       <span class="tag">${esc(g.tagline)}</span>
       <span class="go">Play</span>
-    </a>`).join('\n');
+    </a>`).join('\n') + `
+    <a class="card" href="online/" style="--c:#ffb347">
+      <span class="name">Lantern Debt Online</span>
+      <span class="tag">One mine, everyone in it. An online RPG: fight, level up, owe money together.</span>
+      <span class="go">Play</span>
+    </a>`;
 const tip = cfg.supportUrl
   ? `<a class="tip" target="_blank" rel="noopener" href="${esc(cfg.supportUrl)}">Tip the dev</a>` : '';
 const hub = fs.readFileSync(path.join(root, 'src/hub.html'), 'utf8')
   .replace('<!--CARDS-->', cards).replace('<!--TIP-->', tip);
 fs.writeFileSync(path.join(root, 'docs/index.html'), hub);
 fs.writeFileSync(path.join(root, 'docs/.nojekyll'), '');
+// The online RPG client is served as it is; its server lives in mmo/server.
+fs.cpSync(path.join(root, 'mmo/client'), path.join(root, 'docs/online'), { recursive: true });
 fs.rmSync(path.join(root, '.build'), { recursive: true, force: true });
 
 console.log('Site: docs/  (ads: ' + targets.web.ads + ')');
