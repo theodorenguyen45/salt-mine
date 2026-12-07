@@ -134,7 +134,7 @@
     sock.onclose = function () { if (sock !== ws) return; var was = live; live = false; ws = null; home(was ? 'Connection lost.' : 'Could not join that room. It may be full.'); };
   }
   function home(msg) {
-    $('game').style.display = 'none'; $('home').style.display = 'block'; errEl.textContent = msg || '';
+    $('game').style.cssText = ''; $('game').style.display = 'none'; $('home').style.display = 'block'; errEl.textContent = msg || '';
     history.replaceState(null, '', location.pathname + (qs.get('server') ? '?server=' + encodeURIComponent(qs.get('server')) : ''));
     loadHome();
   }
@@ -165,8 +165,8 @@
     var i, o, a;
     if (m.t === 'hi') {
       live = true; myId = m.id; me.x = m.x; me.y = m.y; me.alive = 1; setMap(m.map); roster = {}; ents = {}; mobs = {}; swings = []; rings = []; me.skCd = 0; drops = []; parts = []; nums = [];
-      $('home').style.display = 'none'; $('game').style.display = 'block'; $('roomtag').textContent = m.room; errEl.textContent = '';
-      $('lobbyhint').textContent = 'Empty seats are filled with bots, so you can start alone. Friends can join with the invite link.';
+      $('home').style.display = 'none'; $('game').style.display = 'block'; window.scrollTo(0, 0); $('roomtag').textContent = m.room; errEl.textContent = '';
+      $('lobbyhint').textContent = 'The match starts by itself when the timer runs out. Empty seats are filled with bots.';
       history.replaceState(null, '', location.pathname + '?room=' + encodeURIComponent(m.room) + (qs.get('server') ? '&server=' + encodeURIComponent(qs.get('server')) : ''));
       showYou(m.you); phase = ''; setPhase(m.phase, m.left); resize();
       if (m.phase !== 'lobby' && m.phase !== 'result') toast('Match in progress. You are in the next one.');
@@ -260,6 +260,9 @@
   window.addEventListener('mouseup', function () { mouse.down = false; });
   /* Touch: a movement stick under the left thumb, Attack and Skill buttons under the right. Aim locks onto the nearest target. */
   var touchMode = false, mv = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, atkHeld = false, aimA = 0, gameEl = $('game');
+  var rot = false;
+  function tx(tc) { return rot ? tc.clientY : tc.clientX; }
+  function ty(tc) { return rot ? window.innerWidth - tc.clientX : tc.clientY; }
   function sticks() {
     var el = $('stickL');
     if (mv.id === null) { el.style.display = 'none'; return; }
@@ -271,8 +274,8 @@
     e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) {
       var tc = e.changedTouches[i];
-      if (mv.id !== null || tc.clientX > window.innerWidth * 0.6) continue;
-      mv.id = tc.identifier; mv.ox = tc.clientX; mv.oy = tc.clientY; mv.x = mv.y = 0;
+      if (mv.id !== null || tx(tc) > (rot ? window.innerHeight : window.innerWidth) * 0.6) continue;
+      mv.id = tc.identifier; mv.ox = tx(tc); mv.oy = ty(tc); mv.x = mv.y = 0;
     }
     sticks();
   }, { passive: false });
@@ -280,7 +283,7 @@
     e.preventDefault();
     for (var i = 0; i < e.changedTouches.length; i++) {
       var tc = e.changedTouches[i]; if (tc.identifier !== mv.id) continue;
-      var dx = (tc.clientX - mv.ox) / 38, dy = (tc.clientY - mv.oy) / 38, l = Math.hypot(dx, dy);
+      var dx = (tx(tc) - mv.ox) / 38, dy = (ty(tc) - mv.oy) / 38, l = Math.hypot(dx, dy);
       if (l > 1) { dx /= l; dy /= l; }
       mv.x = dx; mv.y = dy;
     }
@@ -310,7 +313,12 @@
   function resize() {
     if (!map) return;
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    scale = Math.min((window.innerWidth - 24) / map.w, (window.innerHeight - 24) / map.h);
+    // A phone held upright gets the whole game turned on its side, so it plays the same with rotation lock on.
+    var iw = window.innerWidth, ih = window.innerHeight, g = $('game');
+    rot = ih > iw && window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+    g.style.cssText = (g.style.display === 'block' ? 'display:block;' : '') + (rot ? 'inset:auto;left:0;top:0;width:' + ih + 'px;height:' + iw + 'px;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)' : '');
+    if (rot) { iw = window.innerHeight; ih = window.innerWidth; }
+    scale = Math.min((iw - 24) / map.w, (ih - 24) / map.h);
     cv.style.width = Math.floor(map.w * scale) + 'px'; cv.style.height = Math.floor(map.h * scale) + 'px';
     cv.width = Math.floor(map.w * scale * dpr); cv.height = Math.floor(map.h * scale * dpr); floor = null;
   }

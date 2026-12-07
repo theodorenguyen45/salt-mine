@@ -129,7 +129,6 @@ canvas{display:block;cursor:crosshair}
 body.touch #atkbtn,body.touch #skbtn{display:block}
 body.touch canvas{cursor:none}
 @media(pointer:coarse){.touchonly{display:block}.keysonly{display:none}}
-@media(pointer:coarse) and (orientation:portrait){#rotate{display:flex}}
 @media(max-height:520px),(max-width:700px){
   #top{left:8px;top:6px}#top .tag{display:none}
   #phase{top:6px;padding:5px 12px;font-size:13px;gap:8px}
@@ -211,15 +210,14 @@ body.touch canvas{cursor:none}
   <div class="hud panel" id="board"></div>
   <div class="hud panel" id="chips"></div>
   <div class="hud" id="banner"><h2></h2><p></p></div>
-  <div class="hud panel" id="lobbybar"><button class="btn" id="start">Start match</button><button class="btn ghost small" id="copy">Copy invite link</button><span id="lobbyhint"></span></div>
+  <div class="hud panel" id="lobbybar"><button class="btn" id="start">Start now</button><button class="btn ghost small" id="copy">Copy invite link</button><span id="lobbyhint"></span></div>
   <div class="hud panel" id="result"></div>
   <div class="hud panel" id="toast"></div>
   <div class="stick" id="stickL"><b></b></div>
   <button id="atkbtn">ATTACK</button>
   <button id="skbtn">SKILL</button>
-  <div id="rotate">Turn your phone sideways to play.</div>
 </div>
-<script src="config.js"></script>
-<script src="client.js"></script>
+<script src="config.js?v=4"></script>
+<script src="client.js?v=4"></script>
 </body>
 </html>

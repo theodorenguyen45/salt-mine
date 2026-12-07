@@ -2,7 +2,7 @@
    for upgrades, then a brawl between players. Profiles (trophies, wins) live in D1. */
 import { MAPS, buildMap, TILE, COLS, ROWS, W, H } from './maps.js';
 
-const TICK = 50, MAX_PLAYERS = 8, FILL_TO = 4;
+const LOBBY = 12000, TICK = 50, MAX_PLAYERS = 8, FILL_TO = 4;
 const PUBLIC_ROOMS = ['Quarry', 'Furnace', 'Brine Pit', 'Lamp Room', 'The Cage', 'Deep End'];
 const UPS = ['pow', 'rapid', 'haste', 'vigor', 'reach'];
 const UP_MAX = { pow: 6, rapid: 5, haste: 5, vigor: 5, reach: 3 };
@@ -181,6 +181,7 @@ export class Room {
     const s = this.map.spawns[(p.id - 1) % this.map.spawns.length]; p.x = s.x; p.y = s.y;
     this.send(p, { t: 'hi', id: p.id, room: this.name, map: this.mapMsg(), phase: this.phase, left: Math.max(0, this.tEnd - Date.now()), x: p.x, y: p.y, you: prof, caps: UP_MAX });
     this.cast(this.roster());
+    if (this.phase === 'lobby' && !this.tEnd) this.setPhase('lobby', LOBBY);
     ws.addEventListener('message', e => { try { this.onMsg(p, e.data); } catch (err) { console.error(err && err.stack || err); } });
     const bye = () => this.drop(p);
     ws.addEventListener('close', bye); ws.addEventListener('error', bye);
@@ -193,7 +194,7 @@ export class Room {
     if (this.phase === 'brawl' && p.alive === 1) this.order.push(p);
     if (!this.humans().length) {
       for (const q of this.all()) this.players.delete(q.id);
-      this.phase = 'lobby'; this.mobs = []; this.drops = [];
+      this.phase = 'lobby'; this.tEnd = 0; this.mobs = []; this.drops = [];
       if (this.timer) { clearInterval(this.timer); this.timer = null; }
       return;
     }
@@ -259,7 +260,7 @@ export class Room {
     this.mobs = []; this.drops = []; this.order = [];
     this.cast({ t: 'map', map: this.mapMsg() });
     this.all().forEach((p, i) => { p.ups = { pow: 0, rapid: 0, haste: 0, vigor: 0, reach: 0 }; p.hp = maxHp(p); p.alive = 1; p.kills = 0; this.place(p, i); });
-    this.cast(this.roster()); this.setPhase('lobby', 0);
+    this.cast(this.roster()); this.setPhase('lobby', LOBBY);
   }
 
   /* ----- combat ----- */
@@ -365,7 +366,8 @@ export class Room {
   /* ----- the loop ----- */
   tick() {
     const now = Date.now(), dt = TICK / 1000, ph = this.phase, list = this.all();
-    if (ph === 'hunt' && now >= this.tEnd) this.toReady();
+    if (ph === 'lobby' && this.tEnd && now >= this.tEnd) this.begin();
+    else if (ph === 'hunt' && now >= this.tEnd) this.toReady();
     else if (ph === 'ready' && now >= this.tEnd) this.setPhase('brawl', 0);
     else if (ph === 'result' && now >= this.tEnd) this.toLobby();
 
