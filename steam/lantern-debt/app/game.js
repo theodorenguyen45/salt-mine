@@ -16,16 +16,80 @@
   window.addEventListener('resize', resize); resize();
 
   /* ---------- sound ---------- */
-  var ac = null;
-  function beep(f, d, type, vol, slide) {
+  var ac = null, master = null, hiss = null, drone = null, muted = false;
+  try { muted = localStorage.getItem('lanternDebt.mute') === '1'; } catch (e) { /* ignore */ }
+  function audio() {
     try {
-      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
-      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-      o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
-      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
-      g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
+        hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        var d = hiss.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        var g = ac.createGain(), lp = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), o3 = ac.createOscillator(), g3 = ac.createGain();
+        lp.type = 'lowpass'; lp.frequency.value = 320; g.gain.value = 0.11; g3.gain.value = 0.25;
+        o1.type = 'sawtooth'; o2.type = 'sawtooth'; o3.type = 'sine';
+        o1.frequency.value = 55; o2.frequency.value = 55.4; o3.frequency.value = 82.4;
+        o1.connect(lp); o2.connect(lp); o3.connect(g3); g3.connect(lp); lp.connect(g); g.connect(master);
+        o1.start(); o2.start(); o3.start();
+        drone = { o1: o1, o2: o2, o3: o3, base: 55 };
+      }
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+    return ac;
+  }
+  function setMute(m) {
+    muted = m; try { localStorage.setItem('lanternDebt.mute', m ? '1' : '0'); } catch (e) { /* ignore */ }
+    if (master) master.gain.value = m ? 0 : 0.9;
+  }
+  function beep(f, d, type, vol, slide, delay) {
+    if (!audio()) return;
+    try {
+      var o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + (delay || 0);
+      o.type = type || 'square'; o.frequency.setValueAtTime(f, at);
+      if (slide) o.frequency.exponentialRampToValueAtTime(slide, at + d);
+      g.gain.setValueAtTime(vol || 0.05, at); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
+      o.connect(g); g.connect(master); o.start(at); o.stop(at + d);
     } catch (e) { /* no audio */ }
+  }
+  function hush(d, freq, q, vol, kind) {
+    if (!audio()) return;
+    try {
+      var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), at = ac.currentTime;
+      src.buffer = hiss; f.type = kind || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
+      g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
+      src.connect(f); f.connect(g); g.connect(master); src.start(at, Math.random() * 0.5, d + 0.05);
+    } catch (e) { /* no audio */ }
+  }
+  /* the mine's own noises: a drone per chapter, slow plucked notes, drips, and a pulse when hunted */
+  var SCALE = [1, 1.2, 1.335, 1.5, 1.8, 2, 2.4], BASES = [55, 49, 41.2];
+  var snd = { note: 3, drip: 2, beat: 0, dist: 0, ch: -1 };
+  function soundTick(dt, ch, hunted) {
+    if (!ac || !drone) return;
+    if (snd.ch !== ch) {
+      snd.ch = ch; drone.base = BASES[ch] || 55;
+      drone.o1.frequency.setTargetAtTime(drone.base, ac.currentTime, 1.5);
+      drone.o2.frequency.setTargetAtTime(drone.base * 1.007, ac.currentTime, 1.5);
+      drone.o3.frequency.setTargetAtTime(drone.base * 1.5, ac.currentTime, 1.5);
+    }
+    snd.note -= dt;
+    if (snd.note <= 0) {
+      snd.note = 2.4 + Math.random() * 4;
+      var f = drone.base * 4 * SCALE[Math.floor(Math.random() * SCALE.length)];
+      beep(f, 1.8, 'triangle', 0.035); beep(f, 1.4, 'triangle', 0.014, 0, 0.36); beep(f * 1.5, 1.2, 'sine', 0.012, 0, 0.72);
+    }
+    snd.drip -= dt;
+    if (snd.drip <= 0) { snd.drip = 1.5 + Math.random() * (ch === 1 ? 2.5 : 7); beep(1400 + Math.random() * 900, 0.09, 'sine', 0.02, 500); }
+    if (hunted) {
+      snd.beat -= dt;
+      if (snd.beat <= 0) { snd.beat = 0.62; beep(62, 0.14, 'sine', 0.22, 38); beep(58, 0.12, 'sine', 0.16, 36, 0.17); }
+    } else snd.beat = 0;
+  }
+  function footfall(moved, wet, creep) {
+    snd.dist += moved;
+    if (snd.dist < (creep ? 9 : 15)) return;
+    snd.dist = 0;
+    if (wet) hush(0.16, 520 + Math.random() * 200, 0.8, creep ? 0.03 : 0.09);
+    else hush(0.05, 1500 + Math.random() * 500, 1.4, creep ? 0.012 : 0.045);
   }
 
   /* ---------- input ---------- */
@@ -33,15 +97,15 @@
   var MAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right',
     ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down',
     e: 'act', E: 'act', ' ': 'act', Enter: 'act', f: 'lamp', F: 'lamp', q: 'lamp', Q: 'lamp',
-    Escape: 'pause', r: 'reset', R: 'reset' };
+    Escape: 'pause', r: 'reset', R: 'reset', Shift: 'creep', m: 'mute', M: 'mute' };
   window.addEventListener('keydown', function (e) {
     var k = MAP[e.key]; if (!k) return;
-    e.preventDefault();
+    e.preventDefault(); audio();
     if (!keys[k]) hit[k] = true;
     keys[k] = true;
   });
   window.addEventListener('keyup', function (e) { var k = MAP[e.key]; if (k) keys[k] = false; });
-  window.addEventListener('blur', function () { keys = {}; });
+  window.addEventListener('blur', function () { for (var k in keys) keys[k] = false; });
   var padPrev = {};
   function pollPad() {
     var p = navigator.getGamepads ? navigator.getGamepads()[0] : null;
@@ -49,7 +113,7 @@
     var st = { left: p.axes[0] < -0.4 || (p.buttons[14] && p.buttons[14].pressed), right: p.axes[0] > 0.4 || (p.buttons[15] && p.buttons[15].pressed),
       up: p.axes[1] < -0.4 || (p.buttons[12] && p.buttons[12].pressed), down: p.axes[1] > 0.4 || (p.buttons[13] && p.buttons[13].pressed),
       act: p.buttons[0] && p.buttons[0].pressed, lamp: p.buttons[2] && p.buttons[2].pressed,
-      pause: p.buttons[9] && p.buttons[9].pressed, reset: p.buttons[3] && p.buttons[3].pressed };
+      creep: p.buttons[1] && p.buttons[1].pressed, pause: p.buttons[9] && p.buttons[9].pressed, reset: p.buttons[3] && p.buttons[3].pressed };
     for (var k in st) {
       if (st[k] && !padPrev[k]) hit[k] = true;
       if (st[k] !== padPrev[k]) keys[k] = !!st[k];
@@ -69,7 +133,9 @@
   /* ---------- state ---------- */
   var mode = 'title', menuSel = 0, t = 0;
   var R = null;            // current room
-  var P = { x: 0, y: 0, dx: 0, dy: 1, walk: 0, on: true, oil: 100, dread: 0, push: 0 };
+  var P = { x: 0, y: 0, dx: 0, dy: 1, walk: 0, on: true, oil: 100, dread: 0, push: 0, noise: 0, bang: 0, ltx: -1, lty: -1, lroom: '' };
+  var hunted = false, card = 0, SCRIP_TOTAL = 0;
+  (function () { for (var k in WORLD.rooms) SCRIP_TOTAL += WORLD.rooms[k].map.join('').split('$').length - 1; })();
   var entry = { x: 0, y: 0 };
   var dialog = null, toast = { text: '', t: 0 }, deadMsg = '', deadT = 0, fade = 0, parts = [], roomTitle = 0;
 
@@ -87,7 +153,8 @@
         ch = src.map[y][x];
         if (ch === '@') { R.start = { x: x, y: y }; ch = '.'; }
         else if (ch === 'C') { if (!sv.flags['cg:' + key + ':' + ci]) R.crates.push({ id: ci, tx: x, ty: y, x: x * T, y: y * T }); ci++; ch = '.'; }
-        else if (ch === 'E') { R.foes.push({ x: x * T + 8, y: y * T + 8, hx: x, hy: y, st: 'idle', think: 0, path: null, gx: x, gy: y, wob: Math.random() * 9 }); ch = '.'; }
+        else if (ch === 'E') { R.foes.push({ kind: 'pale', x: x * T + 8, y: y * T + 8, hx: x, hy: y, st: 'idle', think: 0, gx: x, gy: y, lost: 0, wob: Math.random() * 9 }); ch = '.'; }
+        else if (ch === 'H') { R.foes.push({ kind: 'ear', x: x * T + 8, y: y * T + 8, hx: x, hy: y, st: 'idle', think: 0, gx: x, gy: y, lost: 0, wob: Math.random() * 9 }); ch = '.'; }
         else if (ch === 'B') R.braziers.push({ x: x * T + 8, y: y * T + 8 });
         else if (ch === 'P') R.plates.push({ x: x, y: y });
         else if (ch === 'N') R.noteAt[x + ',' + y] = n++;
@@ -106,9 +173,13 @@
     for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) if (R.g[y][x] === '-') R.g[y][x] = 'g';
   }
   function tile(tx, ty) { return tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS ? '.' : R.g[ty][tx]; }
-  function solidCh(ch) { return '#SGgDBLnN'.indexOf(ch) >= 0; }
+  function solidCh(ch) { return '#SGgDBLnNQ'.indexOf(ch) >= 0; }
   function crateAt(tx, ty) { for (var i = 0; i < R.crates.length; i++) if (R.crates[i].tx === tx && R.crates[i].ty === ty) return R.crates[i]; return null; }
-  function blocked(tx, ty) { return solidCh(tile(tx, ty)) || !!crateAt(tx, ty); }
+  function blocked(tx, ty) { var ch = tile(tx, ty); return solidCh(ch) || (ch === 'M' && lit()) || !!crateAt(tx, ty); }
+  function inVeil() {
+    for (var i = 0; i < 4; i++) if (tile(Math.floor((P.x + (i & 1 ? 5 : -5)) / T), Math.floor((P.y + (i & 2 ? 5 : -5)) / T)) === 'M') return true;
+    return false;
+  }
   function boxFree(x, y) {
     for (var i = 0; i < 4; i++) {
       var cx = x + (i & 1 ? 5 : -5), cy = y + (i & 2 ? 5 : -5);
@@ -130,12 +201,17 @@
     sv = freshSave(); sv.started = true;
     loadRoom(WORLD.start);
     sv.x = R.start.x * T + 8; sv.y = R.start.y * T + 8;
-    spawn(); writeSave(); mode = 'play';
+    spawn(); writeSave(); mode = 'play'; card = 3.5;
+  }
+  function descend() {
+    sv.room = R.src.lift; loadRoom(sv.room);
+    sv.x = R.start.x * T + 8; sv.y = R.start.y * T + 8;
+    spawn(); writeSave(); mode = 'play'; card = 3.5;
   }
   function continueGame() { sv = readSave() || freshSave(); loadRoom(sv.room); spawn(); mode = 'play'; }
   function spawn() {
     if (R.key !== sv.room) loadRoom(sv.room);
-    P.x = sv.x; P.y = sv.y; P.oil = 100; P.on = true; P.dread = 0; P.push = 0; P.dx = 0; P.dy = 1;
+    P.x = sv.x; P.y = sv.y; P.oil = 100; P.on = true; P.dread = 0; P.push = 0; P.dx = 0; P.dy = 1; P.noise = 0; P.bang = 0; P.lroom = '';
     entry.x = P.x; entry.y = P.y; fade = 1;
   }
   function checkpoint(b) {
@@ -166,7 +242,7 @@
     if (P.push < 0.16) return;
     P.push = 0;
     var nx = tx + dx, ny = ty + dy, ch = tile(nx, ny);
-    if (nx < 1 || ny < 1 || nx >= COLS - 1 || ny >= ROWS - 1 || solidCh(ch) || crateAt(nx, ny) || 'ko$TX'.indexOf(ch) >= 0) { beep(90, 0.05, 'square', 0.03); return; }
+    if (nx < 1 || ny < 1 || nx >= COLS - 1 || ny >= ROWS - 1 || solidCh(ch) || crateAt(nx, ny) || 'ko$TXwMQ'.indexOf(ch) >= 0) { beep(90, 0.05, 'square', 0.03); return; }
     for (var i = 0; i < R.foes.length; i++) if (Math.floor(R.foes[i].x / T) === nx && Math.floor(R.foes[i].y / T) === ny) return;
     if (ch === '~') {
       R.crates.splice(R.crates.indexOf(c), 1);
@@ -174,7 +250,7 @@
       burst(nx * T + 8, ny * T + 8, '#8a6a43', 10); beep(120, 0.2, 'triangle', 0.06, 60); say('The crate fills the hole.');
       return;
     }
-    c.tx = nx; c.ty = ny; beep(140, 0.06, 'triangle', 0.04);
+    c.tx = nx; c.ty = ny; beep(140, 0.06, 'triangle', 0.04); hush(0.12, 300, 0.7, 0.08); P.bang = 0.3;
     checkPlates();
   }
   function checkPlates() {
@@ -186,7 +262,8 @@
   function interact() {
     var tx = Math.floor((P.x + P.dx * 12) / T), ty = Math.floor((P.y + P.dy * 12) / T), ch = tile(tx, ty);
     if (ch === 'N') talk(R.src.notes[R.noteAt[tx + ',' + ty]], 'NOTICE');
-    else if (ch === 'n') talk(R.src.npc, 'WINCHMAN');
+    else if (ch === 'n') talk(R.src.npc, R.src.npcName || '');
+    else if (ch === 'Q') { sv.done = true; writeSave(); mode = 'fin'; card = 0; beep(196, 1.2, 'triangle', 0.06, 392); }
     else if (ch === 'L') {
       R.lever = !R.lever; sv.flags['lever:' + R.key] = R.lever ? 1 : 0; writeSave();
       if (R.lever) openGates('g'); else closeGates();
@@ -203,18 +280,23 @@
     R.g[ty][tx] = '.'; sv.flags[fkey(tx, ty)] = 1;
     if (ch === 'k') { sv.keys++; say('A key. Company issue.'); beep(880, 0.1, 'square', 0.05, 1320); }
     if (ch === 'o') { P.oil = Math.min(100, P.oil + 60); say('Lamp oil. It goes on your account.'); beep(440, 0.12, 'triangle', 0.05, 660); }
-    if (ch === '$') { sv.scrip++; say('Scrip. Debt now ' + debt() + '.'); beep(990, 0.07, 'square', 0.05, 1480); }
+    if (ch === '$') { sv.scrip++; say(debt() > 0 ? 'Scrip. Debt now ' + debt() + '.' : 'Scrip. You owe nothing. Do not die.'); beep(990, 0.07, 'square', 0.05, 1480); }
     if (ch === 'T') { sv.pick = true; say('A pick. Face salt and press E.'); beep(520, 0.2, 'square', 0.05, 1040); }
     writeSave();
   }
   function updatePlayer(dt) {
     var ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+    P.noise = 0;
+    if (P.bang > 0) { P.bang -= dt; P.noise = 110; }
     if (ix || iy) {
       if (ix && iy) { P.dx = ix; P.dy = 0; } else { P.dx = ix; P.dy = iy; }
-      var sp = 72 * (ix && iy ? 0.7071 : 1), nx = P.x + ix * sp * dt, ny = P.y + iy * sp * dt, stuck = false;
-      if (ix) { if (boxFree(nx, P.y)) P.x = nx; else stuck = true; }
-      if (iy) { if (boxFree(P.x, ny)) P.y = ny; else stuck = true; }
-      P.walk += dt * 9;
+      var wet = tile(Math.floor(P.x / T), Math.floor(P.y / T)) === 'w', creep = !!keys.creep, ox = P.x, oy = P.y, loose = !boxFree(P.x, P.y);
+      var sp = 72 * (ix && iy ? 0.7071 : 1) * (creep ? 0.45 : 1) * (wet ? 0.6 : 1), nx = P.x + ix * sp * dt, ny = P.y + iy * sp * dt, stuck = false;
+      if (ix) { if (loose || boxFree(nx, P.y)) P.x = nx; else stuck = true; }
+      if (iy) { if (loose || boxFree(P.x, ny)) P.y = ny; else stuck = true; }
+      P.walk += dt * (creep ? 4 : 9);
+      var moved = Math.hypot(P.x - ox, P.y - oy);
+      if (moved > 0) { P.noise = Math.max(P.noise, wet ? (creep ? 50 : 120) : (creep ? 26 : 70)); footfall(moved, wet, creep); }
       if (stuck && (!ix || !iy)) {
         tryPush(ix, iy);
         var ax = Math.floor((P.x + ix * 9) / T), ay = Math.floor((P.y + iy * 9) / T);
@@ -230,14 +312,22 @@
     if (P.y < 0) return changeRoom(0, -1);
     if (P.y > ROWS * T) return changeRoom(0, 1);
 
-    var here = tile(Math.floor(P.x / T), Math.floor(P.y / T));
+    var ttx = Math.floor(P.x / T), tty = Math.floor(P.y / T);
+    if (P.ltx !== ttx || P.lty !== tty || P.lroom !== R.key) {
+      if (P.lroom === R.key && tile(P.ltx, P.lty) === 'c') {
+        R.g[P.lty][P.ltx] = '~'; burst(P.ltx * T + 8, P.lty * T + 8, '#6b5236', 10); hush(0.3, 240, 0.6, 0.12); beep(110, 0.3, 'triangle', 0.05, 45);
+      }
+      P.ltx = ttx; P.lty = tty; P.lroom = R.key;
+    }
+    var here = tile(ttx, tty);
     if (here === '~') return die('You walked into a hole. It was not hiding.');
     if (here === 'X') { sv.done = true; writeSave(); mode = 'end'; beep(392, 0.4, 'triangle', 0.06, 784); return; }
     pickup();
 
     if (hit.lamp) {
       if (P.oil <= 0) say('No oil. The shutter is the least of your problems.');
-      else { P.on = !P.on; beep(P.on ? 600 : 300, 0.05, 'square', 0.04); }
+      else if (!P.on && inVeil()) say('Not inside the veil.');
+      else { P.on = !P.on; beep(P.on ? 600 : 300, 0.05, 'square', 0.04); hush(0.08, P.on ? 2400 : 900, 2, 0.05); }
     }
     if (hit.act) interact();
     if (hit.reset) { loadRoom(R.key); P.x = entry.x; P.y = entry.y; say('Room reset.'); }
@@ -262,14 +352,14 @@
     var n = Math.ceil(d / 6);
     for (var i = 1; i < n; i++) {
       var ch = tile(Math.floor((f.x + (P.x - f.x) * i / n) / T), Math.floor((f.y + (P.y - f.y) * i / n) / T));
-      if ('#SGgD'.indexOf(ch) >= 0) return false;
+      if ('#SGgDM'.indexOf(ch) >= 0) return false;
     }
     return true;
   }
-  function foeOk(tx, ty) {
+  function foeOk(tx, ty, ear) {
     if (tx < 1 || ty < 1 || tx >= COLS - 1 || ty >= ROWS - 1) return false;
     var ch = tile(tx, ty);
-    if (solidCh(ch) || ch === '~' || crateAt(tx, ty)) return false;
+    if (solidCh(ch) || ch === '~' || ch === 'M' || (ch === 'w' && !ear) || crateAt(tx, ty)) return false;
     return !nearBrazier(tx * T + 8, ty * T + 8, 40);
   }
   function route(f, gx, gy) {
@@ -283,35 +373,43 @@
       }
       for (i = 0; i < 4; i++) {
         var nx = c[0] + D[i][0], ny = c[1] + D[i][1]; k = nx + ',' + ny;
-        if (prev[k] !== undefined || !foeOk(nx, ny)) continue;
+        if (prev[k] !== undefined || !foeOk(nx, ny, f.kind === 'ear')) continue;
         prev[k] = c; q.push([nx, ny]);
       }
     }
     return null;
   }
   function updateFoes(dt) {
+    var any = false, ptx = Math.floor(P.x / T), pty = Math.floor(P.y / T);
     for (var i = 0; i < R.foes.length; i++) {
-      var f = R.foes[i], see = sees(f);
+      var f = R.foes[i], ear = f.kind === 'ear', d0 = Math.hypot(P.x - f.x, P.y - f.y);
+      var sense = ear ? (P.noise > 0 && d0 < P.noise) : sees(f);
       f.wob += dt * 5; f.think -= dt;
-      if (see) { if (f.st !== 'chase') beep(95, 0.25, 'sawtooth', 0.04, 140); f.st = 'chase'; f.gx = Math.floor(P.x / T); f.gy = Math.floor(P.y / T); }
-      else if (f.st === 'chase') { f.st = 'seek'; f.lost = 3; }
-      if (f.st === 'seek') { f.lost -= dt; if (f.lost <= 0) f.st = 'idle'; }
+      if (sense) {
+        if (f.st !== 'chase') { if (ear) hush(0.5, 180, 3, 0.2); else beep(95, 0.25, 'sawtooth', 0.04, 140); }
+        f.st = 'chase'; f.gx = ptx; f.gy = pty; f.lost = ear ? 3.5 : 3;
+      } else if (f.st === 'chase') f.st = 'seek';
+      if (f.st === 'seek') { f.lost -= dt; if (f.lost <= 0) { f.st = ear ? 'back' : 'idle'; if (ear) { f.gx = f.hx; f.gy = f.hy; } } }
+      if (f.st === 'back' && Math.floor(f.x / T) === f.hx && Math.floor(f.y / T) === f.hy) f.st = 'idle';
+      if (f.st === 'chase' || f.st === 'seek') any = true;
       if (f.think <= 0) {
         f.think = 0.25;
-        if (f.st === 'idle' && Math.random() < 0.3) {
+        if (!ear && f.st === 'idle' && Math.random() < 0.3) {
           var D = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)], cx = Math.floor(f.x / T), cy = Math.floor(f.y / T);
-          if (foeOk(cx + D[0], cy + D[1]) && Math.abs(cx + D[0] - f.hx) + Math.abs(cy + D[1] - f.hy) < 6) { f.gx = cx + D[0]; f.gy = cy + D[1]; }
+          if (foeOk(cx + D[0], cy + D[1], false) && Math.abs(cx + D[0] - f.hx) + Math.abs(cy + D[1] - f.hy) < 6) { f.gx = cx + D[0]; f.gy = cy + D[1]; }
         }
         f.step = route(f, f.gx, f.gy);
       }
-      var sp = f.st === 'chase' ? 50 : f.st === 'seek' ? 34 : 16, gx, gy;
-      if (f.st === 'chase' && Math.hypot(P.x - f.x, P.y - f.y) < 20) { gx = P.x; gy = P.y; }
-      else if (f.step) { gx = f.step[0] * T + 8; gy = f.step[1] * T + 8; }
+      var sp = ear ? (f.st === 'chase' ? 64 : f.st === 'seek' ? 50 : f.st === 'back' ? 28 : 0)
+        : (f.st === 'chase' ? 50 : f.st === 'seek' ? 34 : 16), gx, gy;
+      if (sense && d0 < 20) { gx = P.x; gy = P.y; }
+      else if (f.step && sp) { gx = f.step[0] * T + 8; gy = f.step[1] * T + 8; }
       else continue;
       var d = Math.hypot(gx - f.x, gy - f.y);
       if (d > 0.5) { f.x += (gx - f.x) / d * Math.min(d, sp * dt); f.y += (gy - f.y) / d * Math.min(d, sp * dt); }
-      if (Math.hypot(P.x - f.x, P.y - f.y) < 9) die('It only wanted the light. You were holding it.');
+      if (Math.hypot(P.x - f.x, P.y - f.y) < 9) die(ear ? 'It heard you. You were not hard to hear.' : 'It only wanted the light. You were holding it.');
     }
+    hunted = any;
   }
 
   /* ---------- update ---------- */
@@ -320,6 +418,9 @@
     if (toast.t > 0) toast.t -= dt;
     if (fade > 0) fade = Math.max(0, fade - dt * 2);
     if (roomTitle > 0) roomTitle -= dt;
+    if (card > 0 && mode === 'play') card -= dt;
+    if (hit.mute) { setMute(!muted); say(muted ? 'Sound off.' : 'Sound on.'); }
+    if (R && mode !== 'title') soundTick(dt, R.src.ch || 0, hunted && mode === 'play');
     for (var i = parts.length - 1; i >= 0; i--) { var p = parts[i]; p.l -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.l <= 0) parts.splice(i, 1); }
     if (R) for (i = 0; i < R.crates.length; i++) { var c = R.crates[i]; c.x += (c.tx * T - c.x) * Math.min(1, dt * 18); c.y += (c.ty * T - c.y) * Math.min(1, dt * 18); }
 
@@ -332,7 +433,7 @@
       sv.time += dt;
       if (hit.pause) { mode = 'pause'; menuSel = 0; return; }
       updatePlayer(dt);
-      if (mode === 'play') updateFoes(dt);
+      if (mode === 'play') updateFoes(dt); else hunted = false;
     } else if (mode === 'dialog') {
       dialog.c += dt * 45;
       if (hit.act) {
@@ -345,10 +446,14 @@
       if (deadT > 0.8 && hit.act) { mode = 'play'; sv = readSave() || sv; spawn(); loadRoom(sv.room); }
     } else if (mode === 'pause') {
       if (hit.pause) mode = 'play';
-      if (hit.up || hit.down) { menuSel = 1 - menuSel; beep(300, 0.03); }
-      if (hit.act) { if (menuSel === 0) mode = 'play'; else { mode = 'title'; menuSel = 0; } }
+      if (hit.up) { menuSel = (menuSel + 2) % 3; beep(300, 0.03); }
+      if (hit.down) { menuSel = (menuSel + 1) % 3; beep(300, 0.03); }
+      if (hit.act) { if (menuSel === 0) mode = 'play'; else if (menuSel === 1) setMute(!muted); else { mode = 'title'; menuSel = 0; } }
     } else if (mode === 'end') {
-      if (hit.act) { mode = 'title'; menuSel = 0; }
+      if (hit.act) { if (R.src.lift) descend(); else { mode = 'title'; menuSel = 0; } }
+    } else if (mode === 'fin') {
+      card += dt;
+      if (card > 2 && hit.act) { mode = 'title'; menuSel = 0; }
     }
   }
 
@@ -393,6 +498,18 @@
     else if (ch === 'N') { rect('#6b5236', x + 7, y + 8, 2, 7); rect('#b89868', x + 2, y + 2, 12, 8); rect('#5a4428', x + 4, y + 4, 8, 1); rect('#5a4428', x + 4, y + 6, 6, 1); }
     else if (ch === 'L') { rect('#3b3f4d', x + 4, y + 10, 8, 4); ctx.strokeStyle = '#c9d3e6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 8, y + 11); ctx.lineTo(x + (R.lever ? 13 : 3), y + 3); ctx.stroke(); rect('#e63946', x + (R.lever ? 12 : 2), y + 2, 3, 3); }
     else if (ch === 'n') { rect('#4a5568', x + 4, y + 6, 8, 9); rect('#d9b38c', x + 5, y + 2, 6, 5); rect('#8a8fa3', x + 4, y + 1, 8, 2); rect('#12141c', x + 6, y + 4, 1, 1); rect('#12141c', x + 9, y + 4, 1, 1); }
+    else if (ch === 'w') {
+      rect('#0c2530', x, y, T, T); rect('#123644', x, y + ((tx * 5 + ty * 3 + Math.floor(t * 2)) % 5) * 3, T, 1);
+      if (h > 0.55) rect('#1d5266', x + 2 + ((t * 6 + tx * 7) % 10), y + 4 + h * 8, 4, 1);
+      if (tile(tx, ty - 1) !== 'w') rect('#06161d', x, y, T, 2);
+    } else if (ch === 'c') {
+      rect('#2b2118', x + 1, y + 1, 14, 14); rect('#3a2c1f', x + 1, y + 5, 14, 1); rect('#3a2c1f', x + 1, y + 10, 14, 1);
+      rect('#0a0806', x + 4, y + 2, 1, 5); rect('#0a0806', x + 5, y + 6, 4, 1); rect('#0a0806', x + 9, y + 7, 1, 6); rect('#0a0806', x + 11, y + 3, 1, 3);
+    } else if (ch === 'Q') {
+      rect('#4a3320', x, y + 5, T, 10); rect('#6b4a2b', x, y + 4, T, 3); rect('#e9e2cf', x + 3, y + 1, 10, 6); rect('#b8ae93', x + 8, y + 1, 1, 6); rect('#e63946', x + 11, y + 2, 1, 7);
+    } else if (ch === 'M') {
+      for (var m = 0; m < 5; m++) { var sw = lit() ? Math.sin(t * 3 + m + ty) * 0.8 : (m < 2 ? -5 + m : 4 + m); rect(lit() ? '#d8cfe8' : '#6a6478', x + 1.5 + m * 3 + (lit() ? sw : 0), y, 2, T); if (!lit() && m === 2) break; }
+    }
     else if (ch === 'X') { rect('#3b3f4d', x, y, T, T); rect('#ffb347', x + 2, y + 2 + ((t * 6 + tx) % 4 | 0) * 3, 12, 2); }
   }
   function drawWorld() {
@@ -404,6 +521,13 @@
     }
     for (i = 0; i < R.foes.length; i++) {
       var f = R.foes[i], w = Math.sin(f.wob) * 1.2;
+      if (f.kind === 'ear') {
+        ctx.fillStyle = '#39424f'; ctx.beginPath(); ctx.ellipse(f.x, f.y, 6, 7 - w * 0.3, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#56616f'; ctx.beginPath(); ctx.ellipse(f.x - 7, f.y - 4, 3, 5 + w * 0.5, -0.4, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(f.x + 7, f.y - 4, 3, 5 + w * 0.5, 0.4, 0, TAU); ctx.fill();
+        rect('#12141c', f.x - 2, f.y + 2, 4, 1);
+        continue;
+      }
       ctx.fillStyle = '#d9dee8'; ctx.beginPath(); ctx.ellipse(f.x, f.y - 2, 5 + w * 0.4, 8 - w * 0.4, 0, 0, TAU); ctx.fill();
       rect('#0a0b10', f.x - 3, f.y - 5, 2, 3); rect('#0a0b10', f.x + 1, f.y - 5, 2, 3);
     }
@@ -438,7 +562,28 @@
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dark, 0, 0); ctx.restore();
     for (i = 0; i < R.foes.length; i++) {
       var f = R.foes[i], d = Math.hypot(P.x - f.x, P.y - f.y);
+      if (f.kind === 'ear') {
+        if (d < 150) {
+          var hot = f.st === 'chase' || f.st === 'seek';
+          ctx.strokeStyle = hot ? '#ff6b6b' : '#5fd0c5'; ctx.globalAlpha = hot ? 0.9 : 0.4; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(f.x - 7, f.y - 4, 3 + (hot ? Math.sin(t * 20) : 0), 1.9, 4.4); ctx.stroke();
+          ctx.beginPath(); ctx.arc(f.x + 7, f.y - 4, 3 + (hot ? Math.sin(t * 20) : 0), -1.3, 1.3); ctx.stroke(); ctx.globalAlpha = 1;
+        }
+        continue;
+      }
       if (d < 130) { ctx.globalAlpha = f.st === 'chase' ? 0.9 : 0.35; rect(f.st === 'chase' ? '#ff6b6b' : '#cfd6e6', f.x - 3, f.y - 5, 1, 1); rect(f.st === 'chase' ? '#ff6b6b' : '#cfd6e6', f.x + 2, f.y - 5, 1, 1); ctx.globalAlpha = 1; }
+    }
+    var ears = false, x, y;
+    for (i = 0; i < R.foes.length; i++) if (R.foes[i].kind === 'ear') ears = true;
+    if (ears && P.noise > 0 && mode === 'play') {
+      ctx.strokeStyle = 'rgba(95,208,197,.28)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.arc(P.x, P.y, P.noise, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) if (R.g[y][x] === 'M') {
+      ctx.globalAlpha = lit() ? 0.5 : 0.25;
+      rect('#d8cfe8', x * T + 1, y * T, 1, T); rect('#d8cfe8', x * T + 14, y * T, 1, T);
+      if (lit()) for (var m = 0; m < 3; m++) rect('#d8cfe8', x * T + 4 + m * 3 + Math.sin(t * 3 + m + y) * 0.8, y * T, 1, T);
+      ctx.globalAlpha = 1;
     }
     if (P.dread > 0) {
       var v = ctx.createRadialGradient(W / 2, HUDY / 2, 60, W / 2, HUDY / 2, 280);
@@ -453,14 +598,18 @@
     text(P.oil <= 0 ? 'OUT' : P.on ? 'LIT' : 'SHUT', 94, HUDY + 3, P.oil > 0 && P.on ? '#ffd166' : '#8a8fa3');
     text('KEYS ' + sv.keys, 150, HUDY + 3, sv.keys ? '#e8c24a' : '#4a5066');
     text(sv.pick ? 'PICK' : '', 200, HUDY + 3, '#c9d3e6');
+    if (keys.creep) text('CREEP', 232, HUDY + 3, '#5fd0c5');
     text(R.name.toUpperCase(), W / 2 + 40, HUDY + 3, '#4a5066', 8, 'center');
-    text('DEBT ' + debt(), W - 6, HUDY + 3, '#e63946', 8, 'right');
+    text(debt() > 0 ? 'DEBT ' + debt() : 'PAID UP', W - 6, HUDY + 3, debt() > 0 ? '#e63946' : '#6fd08c', 8, 'right');
     if (toast.t > 0 && toast.text) {
       ctx.globalAlpha = Math.min(1, toast.t * 2);
       var tw = toast.text.length * 4.9 + 12; rect('rgba(7,8,12,.85)', W / 2 - tw / 2, HUDY - 18, tw, 13);
       text(toast.text, W / 2, HUDY - 15, '#e9edf5', 8, 'center'); ctx.globalAlpha = 1;
     }
-    if (roomTitle > 0) { ctx.globalAlpha = Math.min(1, roomTitle); text(R.name, W / 2, 20, '#e9edf5', 14, 'center'); ctx.globalAlpha = 1; }
+    if (card > 0 && mode === 'play') {
+      var chp = WORLD.chapters[R.src.ch || 0];
+      ctx.globalAlpha = Math.min(1, card); text('CHAPTER ' + chp.num, W / 2, 34, '#ffb347', 10, 'center'); text(chp.name, W / 2, 48, '#e9edf5', 20, 'center'); ctx.globalAlpha = 1;
+    } else if (roomTitle > 0) { ctx.globalAlpha = Math.min(1, roomTitle); text(R.name, W / 2, 20, '#e9edf5', 14, 'center'); ctx.globalAlpha = 1; }
   }
   function panel(x, y, w, h) { rect('rgba(7,8,12,.94)', x, y, w, h); ctx.strokeStyle = '#454e6b'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); }
   function drawDialog() {
@@ -479,10 +628,10 @@
     var fl = Math.sin(t * 9) * 3, g = ctx.createRadialGradient(W / 2, 92, 4, W / 2, 92, 150 + fl);
     g.addColorStop(0, 'rgba(255,170,70,.35)'); g.addColorStop(1, 'rgba(255,170,70,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     text('LANTERN DEBT', W / 2, 62, '#ffd166', 34, 'center');
-    text('Chapter One: The Upper Works', W / 2, 104, '#c9d3e6', 10, 'center');
+    text('A descent in three chapters', W / 2, 104, '#c9d3e6', 10, 'center');
     var s = readSave(), has = !!(s && s.started);
     menu(has ? ['Continue', 'New descent'] : ['Begin descent'], 140);
-    text('Move: WASD or arrows    Use: E    Lamp shutter: F    Reset room: R    Pause: Esc', W / 2, 228, '#4a5066', 8, 'center');
+    text('Move: WASD or arrows   Use: E   Lamp shutter: F   Creep: Shift   Reset room: R   Sound: M   Pause: Esc', W / 2, 228, '#4a5066', 8, 'center');
     text('You owe the Company ' + WORLD.debt + '. It is all downhill from here.', W / 2, 244, '#4a5066', 8, 'center');
   }
   function fmtTime(s) { return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); }
@@ -502,15 +651,30 @@
         if (deadT > 0.8) text('Press E to wake at the last fire', W / 2, 170, '#ffd166', 8, 'center');
       }
     }
-    if (mode === 'pause') { ctx.globalAlpha = 0.8; rect('#000', 0, 0, W, H); ctx.globalAlpha = 1; text('PAUSED', W / 2, 90, '#ffd166', 20, 'center'); menu(['Resume', 'Quit to title'], 130); }
+    if (mode === 'pause') { ctx.globalAlpha = 0.8; rect('#000', 0, 0, W, H); ctx.globalAlpha = 1; text('PAUSED', W / 2, 90, '#ffd166', 20, 'center'); menu(['Resume', 'Sound: ' + (muted ? 'off' : 'on'), 'Quit to title'], 130); }
     if (mode === 'end') {
+      var che = WORLD.chapters[R.src.ch || 0];
       rect('#07080c', 0, 0, W, H);
       text('THE LIFT TAKES YOU DOWN', W / 2, 56, '#ffd166', 20, 'center');
-      text('Chapter One complete.', W / 2, 92, '#e9edf5', 10, 'center');
-      text('Debt remaining   ' + debt(), W / 2, 120, '#e63946', 10, 'center');
-      text('Deaths   ' + sv.deaths + '      Scrip   ' + sv.scrip + ' of 10      Time   ' + fmtTime(sv.time), W / 2, 138, '#c9d3e6', 8, 'center');
+      text('Chapter ' + che.num.charAt(0) + che.num.slice(1).toLowerCase() + ' complete: ' + che.name, W / 2, 92, '#e9edf5', 10, 'center');
+      text('Debt remaining   ' + Math.max(0, debt()), W / 2, 120, '#e63946', 10, 'center');
+      text('Deaths   ' + sv.deaths + '      Scrip   ' + sv.scrip + ' of ' + SCRIP_TOTAL + '      Time   ' + fmtTime(sv.time), W / 2, 138, '#c9d3e6', 8, 'center');
       text(debt() >= WORLD.debt ? 'You owe more than when you started. The Company thanks you.' : 'Balance carried below with you.', W / 2, 162, '#8a8fa3', 8, 'center');
-      text('Chapter Two is still being dug.    Press E', W / 2, 200, '#4a5066', 8, 'center');
+      text('Press E to ride the lift down', W / 2, 200, '#ffd166', 8, 'center');
+    }
+    if (mode === 'fin') {
+      var paid = debt() <= 0, a = Math.min(1, card / 1.5);
+      rect('#07080c', 0, 0, W, H); ctx.globalAlpha = a;
+      text(paid ? 'PAID IN FULL' : 'BALANCE OUTSTANDING: ' + debt(), W / 2, 48, paid ? '#6fd08c' : '#e63946', 20, 'center');
+      var lines = paid
+        ? ['Your name is on the last page, and the sum beside it is nothing.', 'The Auditor stamps it without looking up.', 'The lift goes up for the first time in years. You are on it.']
+        : ['Your name is on the last page, and the sum beside it is not nothing.', 'You tear the page out and feed it to the lamp. It burns well.', 'The Company will write another. Not tonight.'];
+      for (var li = 0; li < lines.length; li++) text(lines[li], W / 2, 92 + li * 14, '#e9edf5', 8, 'center');
+      text('Deaths   ' + sv.deaths + '      Scrip   ' + sv.scrip + ' of ' + SCRIP_TOTAL + '      Time   ' + fmtTime(sv.time), W / 2, 156, '#c9d3e6', 8, 'center');
+      text(paid ? 'There was enough scrip down there after all.' : 'There was enough scrip down there to pay it. You missed ' + (SCRIP_TOTAL - sv.scrip) + '.', W / 2, 172, '#8a8fa3', 8, 'center');
+      text('LANTERN DEBT', W / 2, 206, '#ffd166', 14, 'center');
+      if (card > 2) text('Press E', W / 2, 232, '#4a5066', 8, 'center');
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -524,7 +688,7 @@
     requestAnimationFrame(frame);
   }
   window.LD = { P: P, keys: keys, hit: function (k) { hit[k] = true; }, step: function (n) { for (var i = 0; i < n; i++) { update(STEP); hit = {}; } draw(); },
-    state: function () { return { mode: mode, room: R && R.key, x: P.x, y: P.y, oil: P.oil, dread: P.dread, debt: debt(), sv: sv, crates: R && R.crates.map(function (c) { return [c.tx, c.ty]; }), foes: R && R.foes.map(function (f) { return [Math.round(f.x), Math.round(f.y), f.st]; }), toast: toast.text, dead: deadMsg }; },
+    state: function () { return { mode: mode, room: R && R.key, x: P.x, y: P.y, oil: P.oil, dread: P.dread, debt: debt(), sv: sv, crates: R && R.crates.map(function (c) { return [c.tx, c.ty]; }), foes: R && R.foes.map(function (f) { return [Math.round(f.x), Math.round(f.y), f.st]; }), toast: toast.text, dead: deadMsg, noise: P.noise, on: P.on, hunted: hunted, muted: muted, audio: !!ac }; },
     warp: function (key, tx, ty) { loadRoom(key); P.x = tx * T + 8; P.y = ty * T + 8; entry.x = P.x; entry.y = P.y; }, tile: function (x, y) { return tile(x, y); }, blocked: function (x, y) { return blocked(x, y); }, room: function () { return R; } };
   requestAnimationFrame(frame);
 })();

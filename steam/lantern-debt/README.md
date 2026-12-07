@@ -3,7 +3,11 @@
 A top-down adventure about owing money to a salt mine. You go down with a lamp on credit.
 Scrip you find comes off the debt. Every death goes on it.
 
-Chapter One, "The Upper Works", is playable start to finish: seven rooms, about 10 to 20 minutes.
+All three chapters are playable start to finish: seventeen rooms and an ending that depends on how much you still owe.
+
+1. **The Upper Works:** lamp, crates, keys, levers, pale ones.
+2. **The Brine Level:** flooded rooms and Listeners, which are blind and hunt by sound.
+3. **The Deep Ledger:** veils that only part for a shut lamp, floors that hold one crossing, and the Auditor.
 
 ## How it plays
 
@@ -12,9 +16,16 @@ Chapter One, "The Upper Works", is playable start to finish: seven rooms, about 
   six seconds and the dark kills you instead.
 - **Crates:** push them onto weigh plates to open gates, or into pits to make a bridge.
 - **Keys, levers, pick:** the usual, each introduced in its own room.
+- **Creep (Shift):** slow and quiet. Listeners hear a walk from about four tiles and a creep
+  from under two. Brine is slower and much louder, but pale ones will not enter it.
+- **Veils:** solid to a lit lamp. Shut the lamp, walk through, light it again on the far side.
+- **Rotten floor:** each board falls away when you step off it.
+- **Sound:** a drone and sparse notes per chapter, footsteps, drips, and a heartbeat while
+  something is hunting you. All generated in code, no audio files. M mutes.
 
-Controls: WASD or arrows to move, E to use, F for the shutter, R to reset a room, Esc to pause.
-A gamepad works too (stick or d-pad, A to use, X for the shutter, Start to pause).
+Controls: WASD or arrows to move, E to use, F for the shutter, Shift to creep, R to reset a
+room, M to mute, Esc to pause. A gamepad works too (stick or d-pad, A to use, X for the
+shutter, B to creep, Start to pause).
 
 ## Layout
 
@@ -33,8 +44,12 @@ The game also runs in a browser: open `app/index.html`.
 
 ## What is tested
 
-An automated run plays the whole chapter in a browser and reaches the ending, and separate
-checks cover pit, creature and darkness deaths, respawning, and hiding with the shutter.
+An automated run plays all three chapters in a browser, collects every scrip and reaches the
+ending. Separate checks cover pit, creature and darkness deaths, respawning, hiding with the
+shutter, creeping past a Listener, being heard when walking, pale ones staying out of brine,
+veils stopping a lit lamp, and rotten boards collapsing. The automated run removes the
+creatures, so no run has yet beaten the game with them present. Sound starts without errors
+but has not been listened to by anyone.
 The Apple silicon desktop build was launched and showed the title screen. The Windows and
 Linux builds were produced but not run. No person has played it yet, so difficulty and
 pacing are untuned.
@@ -54,6 +69,6 @@ These steps need the account owner.
 6. Upload the folders from `build/` with SteamPipe as one depot per platform. Steam
    reviews the build before release.
 
-Before release the game still needs: more chapters (one chapter is a demo, not a product),
-music and ambient sound, an options menu (volume, fullscreen, key rebinding), Steam
+Before release the game still needs: more length (three chapters is about an hour), an
+options menu (volume, fullscreen, key rebinding), Steam
 achievements and cloud saves, an app icon, and play-testing by real people.
