@@ -7,3 +7,10 @@ node_modules/
 tiktok/*/project/outputs/
 tiktok/*/project/Record/
 .playwright-mcp/
+
+# Seedspeak moderation key (never commit)
+seedspeak/server/.admin-key
+seedspeak/server/.dev.vars
+
+# Seedspeak lives in its own private repository (github.com/theodorenguyen45/seedspeak): keep it out of this public one
+seedspeak/
